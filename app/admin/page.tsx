@@ -39,6 +39,11 @@ export default function AdminIndexPage() {
             Summer cohort dashboard →
           </Link>
         </li>
+        <li>
+          <Link href="/admin/grok-build" className="text-emerald-400 hover:underline">
+            Grok Build door list →
+          </Link>
+        </li>
       </ul>
     </div>
   );

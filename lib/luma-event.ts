@@ -56,6 +56,13 @@ export function getLumaCheckoutEventId(
  * });
  * 
 */
+/** Site-relative images stay on cursorboston.com. Luma cover URLs are already absolute. */
+export function publicEventImageUrl(image: string): string {
+  if (/^https?:\/\//.test(image)) return image;
+  const path = image.startsWith("/") ? image : `/${image}`;
+  return `https://cursorboston.com${path}`;
+}
+
 export function getLumaCheckoutHref(
   event: Pick<Event, "lumaUrl" | "lumaCheckoutEventId">
 ): string {

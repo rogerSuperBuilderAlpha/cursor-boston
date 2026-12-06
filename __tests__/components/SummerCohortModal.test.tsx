@@ -7,10 +7,8 @@
 import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
-import {
-  SUMMER_COHORT_LOCALSTORAGE_KEY,
-  SUMMER_COHORT_OPEN_EVENT,
-} from "@/lib/summer-cohort";
+import { GROK_BUILD_BOSTON_2027_MODAL_STORAGE_KEY } from "@/lib/grok-build-boston-2027";
+import { SUMMER_COHORT_OPEN_EVENT } from "@/lib/summer-cohort";
 
 const mockUsePathname = jest.fn();
 
@@ -52,18 +50,16 @@ describe("SummerCohortModal", () => {
     render(<SummerCohortModal />);
     expect(await screen.findByRole("dialog")).toBeInTheDocument();
     expect(
-      screen.getByRole("heading", { name: /Hult Summer Hackathon/i })
+      screen.getByRole("heading", { name: /Grok Build Boston/i })
     ).toBeInTheDocument();
   });
 
-  it("directs visitors to the Monday Aug 24 Hult event", async () => {
+  it("directs visitors to Grok Build Boston on January 27", async () => {
     render(<SummerCohortModal />);
     await screen.findByRole("dialog");
-    expect(screen.getByText(/This Monday/i)).toBeInTheDocument();
-    expect(
-      screen.getByText(/Hult International Business School/i)
-    ).toBeInTheDocument();
-    expect(screen.getByText(/Monday, August 24/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/January 27/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/CambridgeSide/i).length).toBeGreaterThan(0);
+    expect(screen.getByText(/Wednesday, January 27/i)).toBeInTheDocument();
     expect(screen.getByText(/1:00 – 5:00 PM ET/i)).toBeInTheDocument();
   });
 
@@ -71,11 +67,11 @@ describe("SummerCohortModal", () => {
     render(<SummerCohortModal />);
     await screen.findByRole("dialog");
     const cta = screen.getByRole("link", { name: /rsvp on luma/i });
-    expect(cta).toHaveAttribute("href", "https://luma.com/s5wuujzl");
+    expect(cta).toHaveAttribute("href", "https://luma.com/spacexai-ke7t");
     expect(cta).toHaveAttribute("target", "_blank");
     expect(screen.getByRole("link", { name: /event details/i })).toHaveAttribute(
       "href",
-      "/events/cursor-boston-hult-summer-hackathon-2026"
+      "/events/grok-build-boston-2027"
     );
   });
 
@@ -86,16 +82,14 @@ describe("SummerCohortModal", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
-  it("auto-opens on /summer-cohort so the Monday event still surfaces there", async () => {
+  it("auto-opens on /summer-cohort so the next event still surfaces there", async () => {
     mockUsePathname.mockReturnValue("/summer-cohort");
     render(<SummerCohortModal />);
     expect(await screen.findByRole("dialog")).toBeInTheDocument();
   });
 
   it("does not auto-open on the event page itself", () => {
-    mockUsePathname.mockReturnValue(
-      "/events/cursor-boston-hult-summer-hackathon-2026"
-    );
+    mockUsePathname.mockReturnValue("/events/grok-build-boston-2027");
     render(<SummerCohortModal />);
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
@@ -139,13 +133,13 @@ describe("SummerCohortModal", () => {
     render(<SummerCohortModal />);
     await screen.findByRole("dialog");
     await user.click(
-      screen.getByRole("button", { name: /close monday event announcement/i })
+      screen.getByRole("button", { name: /close grok build announcement/i })
     );
     await waitFor(() => {
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     });
     expect(localStorageMock.setItem).toHaveBeenCalledWith(
-      SUMMER_COHORT_LOCALSTORAGE_KEY,
+      GROK_BUILD_BOSTON_2027_MODAL_STORAGE_KEY,
       expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/)
     );
   });
@@ -185,6 +179,6 @@ describe("SummerCohortModal", () => {
     render(<SummerCohortModal />);
     const dialog = await screen.findByRole("dialog");
     expect(dialog).toHaveAttribute("aria-modal", "true");
-    expect(dialog).toHaveAttribute("aria-labelledby", "monday-event-title");
+    expect(dialog).toHaveAttribute("aria-labelledby", "grok-build-event-title");
   });
 });

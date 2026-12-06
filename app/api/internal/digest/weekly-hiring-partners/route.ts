@@ -12,6 +12,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getAdminDb } from "@/lib/firebase-admin";
 import { logger } from "@/lib/logger";
 import { sendEmail } from "@/lib/mailgun";
+import { secretsEqual } from "@/lib/secret-compare";
 import {
   HIRING_PARTNERS_CALENDLY_URL,
   HIRING_PARTNERS_COLLECTION,
@@ -87,7 +88,7 @@ async function handleDigest(request: NextRequest): Promise<NextResponse> {
   }
 
   const secret = getCronSecret(request);
-  if (!secret || secret !== cronSecret) {
+  if (!secret || !secretsEqual(secret, cronSecret)) {
     logger.warn("Hiring partners digest unauthorized", {
       endpoint: "/api/internal/digest/weekly-hiring-partners",
       invocationId,

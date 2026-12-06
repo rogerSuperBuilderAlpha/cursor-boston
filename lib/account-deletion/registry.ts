@@ -88,6 +88,10 @@ export const userOwnedCollections: ReadonlyArray<UserOwnedCollection> = [
   { collection: "treasureHuntProgress", mode: "docIdIsUid", behavior: { type: "delete" } },
   { collection: "ludwittTokens", mode: "docIdIsUid", behavior: { type: "delete" } },
   { collection: "game_players", mode: "docIdIsUid", behavior: { type: "delete" } },
+  // One theme vote per account for Grok Build Boston (doc id is the uid).
+  { collection: "grokBuildBoston2027Votes", mode: "docIdIsUid", behavior: { type: "delete" } },
+  // One application per account (doc id is the uid). Holds name, email, phone.
+  { collection: "summerCohortApplications", mode: "docIdIsUid", behavior: { type: "delete" } },
 
   // ---------------------------------------------------------------------
   // fieldEqualsUid — delete (rows belong to the user, no orphan concern)
@@ -110,6 +114,11 @@ export const userOwnedCollections: ReadonlyArray<UserOwnedCollection> = [
   { collection: "answer_votes", mode: "fieldEqualsUid", field: "userId", behavior: { type: "delete" } },
   { collection: "game_artifacts", mode: "fieldEqualsUid", field: "ownerId", behavior: { type: "delete" } },
   { collection: "cursorAgentRuns", mode: "fieldEqualsUid", field: "userId", behavior: { type: "delete" } },
+  // Cohort week votes. Doc id embeds the voter uid; the stored field is voterUid.
+  { collection: "summerCohortVotes", mode: "fieldEqualsUid", field: "voterUid", behavior: { type: "delete" } },
+  // Intake surveys are `{uid}_{cohortId}` and store `uid`. Pre-v2 cohort-1
+  // docs used the uid as the doc id; the v2 write path deletes that legacy doc.
+  { collection: "summerCohortIntakeSurveys", mode: "fieldEqualsUid", field: "uid", behavior: { type: "delete" } },
   // Deleted players: drop their intel effects on both sides — owner-as-attacker
   // (forge-sight) and owner-as-defender-of-an-alert. fieldEqualsUid only
   // covers ownerId; the casterId column is a foreign key so it'll naturally
@@ -336,6 +345,11 @@ export const KNOWN_NON_USER_COLLECTIONS: ReadonlySet<string> = new Set([
 
   // Internal: where deletion progress is tracked. Must not cascade itself.
   "accountDeletions",
+
+  // Grok Build Boston poll options and Luma sync cursor. Not user-keyed.
+  // Votes are cascaded above.
+  "grokBuildBoston2027Themes",
+  "grokBuildBoston2027Meta",
 
   // Internal: report flow (admin-managed; reporter records survive deletion)
   "communityReports",

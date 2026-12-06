@@ -37,6 +37,7 @@ import { huntContract } from "./hunt";
 import { internalContract } from "./internal";
 import { liveContract } from "./live";
 import { ludwittContract } from "./ludwitt";
+import { lumaContract } from "./luma";
 import { maintainersContract } from "./maintainers";
 import { membersContract } from "./members";
 import { mentorshipContract } from "./mentorship";
@@ -76,6 +77,7 @@ export const apiContract = c.router({
   internal: internalContract,
   live: liveContract,
   ludwitt: ludwittContract,
+  luma: lumaContract,
   maintainers: maintainersContract,
   members: membersContract,
   mentorship: mentorshipContract,

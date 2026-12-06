@@ -9,6 +9,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { Timestamp } from "firebase-admin/firestore";
 import { getAdminDb } from "@/lib/firebase-admin";
 import { logger } from "@/lib/logger";
+import { secretsEqual } from "@/lib/secret-compare";
 
 // @contracts: internalContract.rateLimitsCleanup (lib/api-schemas/internal.ts) — query parsing kept as-is for backwards-compat with existing cron invocations.
 
@@ -45,7 +46,7 @@ export async function POST(request: NextRequest) {
     }
 
     const cronSecret = getCronSecret(request);
-    if (!cronSecret || cronSecret !== CRON_SECRET) {
+    if (!cronSecret || !secretsEqual(cronSecret, CRON_SECRET)) {
       logger.warn("Rate limit cleanup unauthorized invocation", {
         endpoint: "/api/internal/rate-limits/cleanup",
         invocationId,

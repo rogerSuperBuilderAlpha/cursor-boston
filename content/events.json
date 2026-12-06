@@ -1,6 +1,81 @@
 {
   "upcoming": [
     {
+      "id": "grok-build-boston-2027",
+      "slug": "grok-build-boston-2027",
+      "title": "Grok Build Boston",
+      "subtitle": "An open afternoon at CambridgeSide. Lunch is included, and the room picks the theme.",
+      "date": "2027-01-27",
+      "time": "1:00 PM – 5:00 PM ET",
+      "location": "Cambridge, MA",
+      "venue": {
+        "name": "CambridgeSide",
+        "address": "CambridgeSide, 100 Cambridgeside Pl, Cambridge, MA 02141, USA",
+        "mapUrl": "https://maps.google.com/?q=42.3681321,-71.0763644",
+        "coordinates": {
+          "lat": 42.3681321,
+          "lng": -71.0763644
+        }
+      },
+      "type": "meetup",
+      "description": "Wednesday, January 27, 1:00–5:00 PM ET at CambridgeSide. An open afternoon to build: lunch is included, you leave with Grok credits, and the group activity is whatever the theme poll decides. Free, with host approval on Luma.",
+      "longDescription": "Grok Build Boston is back for its monthly round, this time at the end of January at CambridgeSide. Bring a laptop and whatever you are in the mood to build.\n\nThere is no fixed schedule. Show up, find a seat, and start. A half-finished project is welcome. So is something brand new with Grok. Lunch is included, and you leave with credits so you can keep building after the afternoon.\n\nThe group activity is up to the people who register. Luma asks what the theme should be. Those suggestions go on the poll on this page, and the leading idea is what the room does together. You can also use the afternoon to show what you are working on, ask for help, or find contributors.\n\nRegistration is free and needs host approval.",
+      "image": "https://images.lumacdn.com/uploads/2a/b2a071f9-f2cc-4eb9-bb63-6708598b75bf.png",
+      "lumaUrl": "https://luma.com/spacexai-ke7t",
+      "lumaEventId": "spacexai-ke7t",
+      "lumaCheckoutEventId": "evt-LSDQ2CZHntTsgPs",
+      "lumaEmbedSrc": "https://luma.com/embed/event/evt-LSDQ2CZHntTsgPs/simple",
+      "registrationRequired": true,
+      "perks": [
+        "Lunch included",
+        "Grok credits",
+        "Open afternoon to build",
+        "Theme chosen by the poll"
+      ],
+      "topics": [
+        "Open build",
+        "Theme poll",
+        "Meet Boston builders"
+      ],
+      "agenda": [
+        {
+          "time": "1:00 PM",
+          "title": "Doors open",
+          "description": "Find a seat, grab lunch, and start building. There is no fixed schedule."
+        },
+        {
+          "time": "Afternoon",
+          "title": "The theme you voted for",
+          "description": "The leading idea on the poll is the group activity."
+        },
+        {
+          "time": "5:00 PM",
+          "title": "Wrap",
+          "description": "Head out. The credits stay with you so you can keep building."
+        }
+      ],
+      "faq": [
+        {
+          "question": "How is the theme chosen?",
+          "answer": "Register on Luma and answer what the theme should be. Those ideas are added to the poll on this page. The leading idea is what the room does together. Voting closes at 1:00 PM ET on January 27."
+        },
+        {
+          "question": "Do I need approval?",
+          "answer": "Yes. Registration on Luma is free and subject to host approval."
+        },
+        {
+          "question": "What should I bring?",
+          "answer": "A laptop and whatever you are in the mood to build. Lunch is included."
+        }
+      ],
+      "whatToBring": [
+        "Laptop",
+        "Charger",
+        "A project, or an idea"
+      ],
+      "featured": true
+    },
+    {
       "id": "cursor-boston-hult-summer-hackathon-2026",
       "slug": "cursor-boston-hult-summer-hackathon-2026",
       "title": "Cursor Boston \u00d7 Hult Summer Hackathon",
@@ -178,11 +253,11 @@
       "location": "Cambridge, MA",
       "venue": {
         "name": "Moderna HQ",
-        "address": "325 Binney St, Cambridge, MA 02142",
-        "mapUrl": null,
+        "address": "325 Binney St, Cambridge, MA 02142, USA",
+        "mapUrl": "https://maps.google.com/?q=42.3669747,-71.0886642",
         "coordinates": {
-          "lat": 42.3659,
-          "lng": -71.0796
+          "lat": 42.3669747,
+          "lng": -71.0886642
         }
       },
       "type": "hackathon",
@@ -190,7 +265,7 @@
       "longDescription": "Cursor Boston and PyData Boston team up for an evening of data-science building at Moderna HQ in Cambridge.\n\nThe Format\n\nDoors open at 6:30 with networking and pizza. Welcome at 7:00, then a talk from Eric Ma at 7:15 on a practical data-science topic. At ~8:05 we break into the hack — build and explore data-science workflows in Cursor. Optional demos at ~9:10 and we wrap by 9:30.\n\nWhat You'll Get\n\nCommunity, learning, pizza, and Cursor credits (details TBA).\n\nImportant: Security & Access\n\nSign-up closes 48 hours prior — no sign-up, no entry. Moderna has tight security.\n\nRegistration on cursorboston.com is what gets you on the Moderna door list — full legal name, email, and organization. About 48 hours before the event we send Moderna a final attendee CSV; you'll then get an email from no-reply@envoy.com. Complete the Envoy sign-in including NDA and signature before arriving — you'll receive a QR code. No QR code, no access. When taking photos, do not include the Moderna logo or branding.\n\nPreparation\n\nBring a laptop, charger, Cursor IDE installed, and a registered Cursor account.\n\nHosts\n\nRoger Hunt, Jacqueline Valeri, Sebastian Wallkötter, Alexander Commodore.",
       "lumaCheckoutEventId": "evt-9PHCTsttlDD5wYW",
       "lumaEmbedSrc": "https://luma.com/embed/event/evt-9PHCTsttlDD5wYW/simple",
-      "image": "/cursor-boston-logo.png",
+      "image": "https://images.lumacdn.com/event-covers/po/d2dd1e97-3012-421b-a9e2-e0d37859639e.png",
       "lumaUrl": "https://luma.com/ggjlxdnk",
       "lumaEventId": "ggjlxdnk",
       "registrationRequired": true,
@@ -278,11 +353,11 @@
       "location": "Cambridge, MA",
       "venue": {
         "name": "Hult International Business School",
-        "address": "1 Education St, Cambridge, MA 02141",
-        "mapUrl": null,
+        "address": "Hult International Business School, 1 Education St, Cambridge, MA 02141, USA",
+        "mapUrl": "https://maps.google.com/?q=42.3699508,-71.0707343",
         "coordinates": {
-          "lat": 42.3735,
-          "lng": -71.0738
+          "lat": 42.3699508,
+          "lng": -71.0707343
         }
       },
       "type": "hackathon",
@@ -290,7 +365,7 @@
       "longDescription": "Cursor Boston, AIC, and Hult International team up to launch Boston Tech Week with a full-day Speakers & Workshop \u2014 a guest lecture, lunch, a focused hackathon sprint, and live finalist pitches. We're merging two high-energy events (Hult speakers + AIC open-source workshop) into one morning sprint. Co-run with BeatM, Red Bull, NFX, and MIT Sports Lab.\n\nThe Format\n\nDoors open at 10:00 AM with coffee, snacks, and networking. From 10:30 to 12:00, Antonio Mele of the London School of Economics gives a guest lecture. Lunch runs 12:00\u201312:30, then builders kick off a 2-hour hackathon sprint (12:30\u20132:30). The afternoon closes with AI scoring (2:30\u20133:00), top-10 live presentations (3:00\u20133:30), judges' analysis (3:30\u20134:00), and winners announced at 4:00.\n\nThe Perks & Prizes\n\nGuaranteed bounty for selected participants: $50 in Cursor Credits and exclusive Red Bull merchandise.\nPrize pool: $1,200 total in cash and prizes for top projects.\n\nWhen & Where\n\nDate: Tuesday, May 26, 2026\nLocation: Cambridge, MA \u2014 Hult International (exact address shown on Luma after your registration is approved).\n\nHow to Secure Your Spot\n\nSelection prioritizes open-source contributors, profile completers on cursorboston.com, active Discord members, and early registrants. Luma approval is required. After Luma, claim your spot on cursorboston.com/hackathons/sports-hack-2026/signup so we can rank builders by merged PRs to the community repo and signup time.\n\nWe qualify participants rigorously. If selected people don't meet criteria or drop out, we pull aggressively from the waitlist.\n\nHosts\n\nRoger Hunt, Harry Chow, Anusha Vissapragada, and Ananya Shah.\n\nGet Involved\n\nDidn't make the seat list? Join the waitlist \u2014 drop-outs happen. Want to judge or partner instead? Contact the hosts on Luma.",
       "lumaCheckoutEventId": "evt-tTiu9jkwv4jVVxx",
       "lumaEmbedSrc": "https://luma.com/embed/event/evt-tTiu9jkwv4jVVxx/simple",
-      "image": "/cursor-boston-logo.png",
+      "image": "https://images.lumacdn.com/event-covers/6h/cf39a809-4868-4194-ba0a-c9c6039cac28.png",
       "lumaUrl": "https://luma.com/t5vseeed",
       "lumaEventId": "t5vseeed",
       "registrationRequired": true,

@@ -16,7 +16,7 @@
 
 All endpoints are under `/api/`. Authentication uses Firebase Auth ID tokens (Bearer) or session cookies. Spec: [`/openapi.json`](https://cursorboston.com/openapi.json) · interactive: [`/api/docs`](https://cursorboston.com/api/docs).
 
-**189 paths, 228 operations across 35 areas.**
+**196 paths, 237 operations across 36 areas.**
 
 ---
 
@@ -132,6 +132,12 @@ _Coworking sessions and PyData 2026 ticketing._
 | DELETE | `/api/events/{eventId}/rsvp` | Yes | Cancel the current user's on-site RSVP (promotes the waitlist) |
 | GET | `/api/events/{eventId}/rsvp` | No | Get on-site RSVP counts and the current user's status |
 | POST | `/api/events/{eventId}/rsvp` | Yes | RSVP to an event (confirmed if under capacity, otherwise waitlisted) |
+| GET | `/api/events/grok-build-boston-2027/door` | Yes | Admin: Grok Build Boston guest list with check-in status |
+| GET | `/api/events/grok-build-boston-2027/luma-status` | No | Whether the current user is on the Grok Build Boston Luma guest list |
+| GET | `/api/events/grok-build-boston-2027/theme-poll` | No | Public Grok Build Boston theme poll, with the caller's vote when signed in |
+| POST | `/api/events/grok-build-boston-2027/theme-poll` | Yes | Cast or change the signed-in user's theme vote |
+| POST | `/api/events/grok-build-boston-2027/theme-poll/options` | Yes | Admin: add a theme suggestion to the Grok Build Boston poll |
+| DELETE | `/api/events/grok-build-boston-2027/theme-poll/options/{optionId}` | Yes | Admin: remove a theme from the Grok Build Boston poll |
 | GET | `/api/events/pydata-2026/access` | No | Whether the signed-in user is on the 150-person PyData 2026 door list |
 | GET | `/api/events/pydata-2026/admin/list` | Yes | Admin: paginated PyData 2026 registrations with cap-vs-waitlist |
 | GET | `/api/events/pydata-2026/capacity` | No | Public PyData 2026 capacity / claimed / remaining counts |
@@ -270,6 +276,8 @@ _Cron-secret-protected maintenance endpoints._
 |--------|----------|------|-------------|
 | GET | `/api/internal/digest/weekly-hiring-partners` | Yes | Cron: weekly digest of pending hiring-partner applications |
 | POST | `/api/internal/digest/weekly-hiring-partners` | Yes | Cron: weekly digest of pending hiring-partner applications (POST form) |
+| GET | `/api/internal/grok-build/theme-sync` | Yes | Cron: import new Grok Build Boston theme suggestions from Luma |
+| POST | `/api/internal/grok-build/theme-sync` | Yes | Cron: import new Grok Build Boston theme suggestions from Luma (POST form) |
 | GET | `/api/internal/hunt/email-retry` | Yes | Cron: retry undelivered treasure-hunt prize emails |
 | POST | `/api/internal/hunt/email-retry` | Yes | Cron: retry undelivered treasure-hunt prize emails (POST form) |
 | POST | `/api/internal/rate-limits/cleanup` | Yes | Cron: delete expired rate-limit docs in batches |
@@ -433,6 +441,12 @@ _Talk-submission moderation queue._
 |--------|----------|------|-------------|
 | GET | `/api/hiring-partners/apply` | Yes | Get the current user's hiring-partner application |
 | POST | `/api/hiring-partners/apply` | Yes | Create or update the current user's hiring-partner application |
+
+## Luma
+
+| Method | Endpoint | Auth | Description |
+|--------|----------|------|-------------|
+| POST | `/api/webhooks/luma` | Yes | Luma webhook receiver (HMAC-signed guest.updated) |
 
 ## MonthlyChallenges
 

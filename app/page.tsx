@@ -9,7 +9,13 @@ import { Metadata } from "next";
 import Link from "next/link";
 import Logo from "@/components/Logo";
 import { DiscordIcon } from "@/components/icons";
+import { LumaEmbed } from "@/components/hackathons/LumaEmbed";
 import { HuntSourceComment } from "@/components/hunt/HuntSourceComment";
+import {
+  GROK_BUILD_BOSTON_2027_EMBED_ID,
+  GROK_BUILD_BOSTON_2027_EVENT_PATH,
+  GROK_BUILD_BOSTON_2027_LUMA_URL,
+} from "@/lib/grok-build-boston-2027";
 
 export const metadata: Metadata = {
   title: "Cursor Boston - AI Coding Community",
@@ -220,6 +226,44 @@ export default function Home() {
             >
               View Events
             </Link>
+          </div>
+          <div className="mt-12 text-left">
+            <div className="mb-5 flex flex-col gap-2 text-center">
+              <p className="text-xs font-semibold uppercase tracking-[0.24em] text-emerald-700 dark:text-emerald-400">
+                Next event
+              </p>
+              <h2 className="text-2xl md:text-3xl font-bold text-foreground">
+                Grok Build Boston
+              </h2>
+              <p className="text-neutral-600 dark:text-neutral-300">
+                Wednesday, January 27, 2027 · 1:00–5:00 PM ET · CambridgeSide
+              </p>
+              <p className="mx-auto max-w-2xl text-sm leading-relaxed text-neutral-600 dark:text-neutral-300">
+                An open afternoon. Lunch is included. Register on Luma and suggest a theme.
+                The poll on the event page decides what the room does together.
+              </p>
+            </div>
+            <div className="mb-6 flex flex-col sm:flex-row gap-3 justify-center">
+              <Link
+                href={GROK_BUILD_BOSTON_2027_EVENT_PATH}
+                className="inline-flex items-center justify-center px-6 py-3 bg-emerald-700 text-white rounded-lg text-base font-semibold hover:bg-emerald-800 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+              >
+                Event page and poll
+              </Link>
+              <a
+                href={GROK_BUILD_BOSTON_2027_LUMA_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center justify-center px-6 py-3 border border-neutral-300 dark:border-neutral-700 text-foreground rounded-lg text-base font-semibold hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+              >
+                Register on Luma
+              </a>
+            </div>
+            <LumaEmbed
+              embedId={GROK_BUILD_BOSTON_2027_EMBED_ID}
+              title="Grok Build Boston registration"
+              aspect="video"
+            />
           </div>
           <div className="mt-10 text-left">
             <div className="mb-4 flex flex-col gap-1 text-center">
