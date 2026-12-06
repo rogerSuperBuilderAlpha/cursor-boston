@@ -8,6 +8,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { eventsContract } from "@/lib/api-schemas/events";
 import { getAdminDb } from "@/lib/firebase-admin";
+import { retainRemovedThemeLabel } from "@/lib/grok-build-boston-luma-sync";
 import { ThemePollError, removeThemeOption } from "@/lib/grok-build-boston-theme-poll";
 import { logger } from "@/lib/logger";
 import { checkRateLimit, getClientIdentifier } from "@/lib/rate-limit";
@@ -57,7 +58,8 @@ export async function DELETE(request: NextRequest, context: RouteContext) {
       return NextResponse.json({ error: "Missing theme" }, { status: 400 });
     }
 
-    await removeThemeOption(db, parsed.data.optionId);
+    const removedLabel = await removeThemeOption(db, parsed.data.optionId);
+    await retainRemovedThemeLabel(db, removedLabel);
     return NextResponse.json({ ok: true });
   } catch (error) {
     if (error instanceof ThemePollError) {

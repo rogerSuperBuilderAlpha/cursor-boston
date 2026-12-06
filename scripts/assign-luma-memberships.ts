@@ -16,6 +16,7 @@ import { loadEnvConfig } from "@next/env";
 loadEnvConfig(process.cwd());
 
 import { getAdminDb } from "../lib/firebase-admin";
+import { attendedEventCount, isRsvpOnlyRegular } from "../lib/luma-event-contacts";
 import { lumaRequest } from "../lib/luma-api";
 
 const MAINTAINER_LOGINS = [
@@ -56,22 +57,42 @@ async function badgeEmails(badgeId: string): Promise<Set<string>> {
   return emails;
 }
 
-async function regularEmails(): Promise<Set<string>> {
+async function regularEmails(): Promise<{
+  emails: Set<string>;
+  fromAttendance: number;
+  fromBadgeOnly: number;
+  skippedRsvpOnly: number;
+}> {
   const db = getAdminDb();
   const emails = new Set<string>();
-  if (!db) return emails;
-  const snap = await db.collection("eventContacts").get();
-  for (const doc of snap.docs) {
-    const data = doc.data();
-    if (data.unsubscribed === true) continue;
-    const names = Array.isArray(data.eventNames) ? data.eventNames : [];
-    if (names.length < 3) continue;
-    const email = typeof data.email === "string" ? data.email : doc.id;
-    if (email.includes("@")) emails.add(email.trim().toLowerCase());
+  let fromAttendance = 0;
+  let skippedRsvpOnly = 0;
+  if (db) {
+    const snap = await db.collection("eventContacts").get();
+    for (const doc of snap.docs) {
+      const data = doc.data();
+      if (data.unsubscribed === true) continue;
+      if (isRsvpOnlyRegular(data)) {
+        skippedRsvpOnly += 1;
+        continue;
+      }
+      if (attendedEventCount(data) < 3) continue;
+      const email = typeof data.email === "string" ? data.email : doc.id;
+      if (!email.includes("@")) continue;
+      const normalized = email.trim().toLowerCase();
+      if (!emails.has(normalized)) fromAttendance += 1;
+      emails.add(normalized);
+    }
   }
+  const beforeBadge = emails.size;
   const fromBadge = await badgeEmails("regular");
   for (const email of fromBadge) emails.add(email);
-  return emails;
+  return {
+    emails,
+    fromAttendance,
+    fromBadgeOnly: emails.size - beforeBadge,
+    skippedRsvpOnly,
+  };
 }
 
 async function tierIds(): Promise<Map<TierName, string>> {
@@ -111,13 +132,25 @@ async function main() {
   for (const email of await badgeEmails("contributor")) {
     if (!assigned.has(email)) assigned.set(email, "Contributor");
   }
-  for (const email of await regularEmails()) {
+  const regular = await regularEmails();
+  for (const email of regular.emails) {
     if (!assigned.has(email)) assigned.set(email, "Regular");
   }
 
   const counts = { Maintainer: 0, Contributor: 0, Regular: 0 };
   for (const tier of assigned.values()) counts[tier] += 1;
-  console.log(JSON.stringify({ counts, missingMaintainers, total: assigned.size }));
+  console.log(
+    JSON.stringify({
+      counts,
+      regular: {
+        fromAttendance: regular.fromAttendance,
+        fromBadgeOnly: regular.fromBadgeOnly,
+        skippedRsvpOnly: regular.skippedRsvpOnly,
+      },
+      missingMaintainers,
+      total: assigned.size,
+    })
+  )
   if (!write) {
     console.log("Dry run. Re-run with --write to assign and approve.");
     return;

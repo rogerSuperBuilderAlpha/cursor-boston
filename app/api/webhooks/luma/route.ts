@@ -12,7 +12,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getAdminDb } from "@/lib/firebase-admin";
 import { upsertLumaGuestContact } from "@/lib/luma-event-contacts";
 import { recordThemeLabels, themeLabelsFromGuest } from "@/lib/grok-build-boston-luma-sync";
-import { verifyLumaWebhookSignature } from "@/lib/luma-webhook";
+import { lumaGuestWebhookPlan, verifyLumaWebhookSignature } from "@/lib/luma-webhook";
 import { logger } from "@/lib/logger";
 
 // @contracts: lumaContract.webhook (lib/api-schemas/luma.ts)
@@ -21,7 +21,6 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const MAX_BODY_BYTES = 1_000_000;
-const SKIPPED_STATUSES = new Set(["declined", "invited"]);
 
 function stringField(value: unknown): string {
   return typeof value === "string" ? value : "";
@@ -62,34 +61,37 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ ok: true, ignored: true });
   }
   const guest = record.data && typeof record.data === "object" ? (record.data as Record<string, unknown>) : {};
-  const event = guest.event && typeof guest.event === "object" ? (guest.event as Record<string, unknown>) : {};
-  const status = stringField(guest.approval_status);
+  const plan = lumaGuestWebhookPlan(guest);
 
   const db = getAdminDb();
   if (!db) return NextResponse.json({ error: "No DB" }, { status: 500 });
 
   try {
-    const parsed = themeLabelsFromGuest(guest);
-    const themes = await recordThemeLabels(db, {
-      labels: parsed.labels,
-      tooLongTexts: parsed.tooLongTexts,
-    });
+    let themesAdded = 0;
+    if (plan.recordThemes) {
+      const parsed = themeLabelsFromGuest(guest);
+      const themes = await recordThemeLabels(db, {
+        labels: parsed.labels,
+        tooLongTexts: parsed.tooLongTexts,
+      });
+      themesAdded = themes.added.length;
+    }
     let contact: "created" | "updated" | "skipped" = "skipped";
-    if (!SKIPPED_STATUSES.has(status)) {
+    if (plan.upsertContact) {
       contact = await upsertLumaGuestContact(db, {
         email: stringField(guest.user_email),
         name: stringField(guest.user_name),
         firstName: stringField(guest.user_first_name),
         lastName: stringField(guest.user_last_name),
-        eventName: stringField(event.name),
+        eventName: plan.eventName,
         registeredAt: stringField(guest.registered_at),
-        approvalStatus: status,
+        approvalStatus: plan.status,
         checkedInAt: checkedInAt(guest),
       });
     }
     return NextResponse.json({
       ok: true,
-      themesAdded: themes.added.length,
+      themesAdded,
       contact,
     });
   } catch (error) {

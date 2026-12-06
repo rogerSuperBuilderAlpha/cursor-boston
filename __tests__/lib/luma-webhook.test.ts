@@ -9,8 +9,13 @@
 
 import { createHmac } from "crypto";
 import type { Firestore } from "firebase-admin/firestore";
-import { upsertLumaGuestContact } from "@/lib/luma-event-contacts";
-import { verifyLumaWebhookSignature } from "@/lib/luma-webhook";
+import {
+  attendedEventCount,
+  isRsvpOnlyRegular,
+  upsertLumaGuestContact,
+} from "@/lib/luma-event-contacts";
+import { GROK_BUILD_BOSTON_2027_EMBED_ID } from "@/lib/grok-build-boston-2027";
+import { lumaGuestWebhookPlan, verifyLumaWebhookSignature } from "@/lib/luma-webhook";
 
 function sign(secret: string, body: string, timestamp: number): string {
   const digest = createHmac("sha256", secret).update(`${timestamp}.${body}`).digest("hex");
@@ -31,6 +36,44 @@ describe("Luma webhook signature", () => {
     expect(verifyLumaWebhookSignature(secret, "t=1,v1=nope", body, now)).toBe(false);
     const stale = sign(secret, body, Math.floor(now / 1000) - 600);
     expect(verifyLumaWebhookSignature(secret, stale, body, now)).toBe(false);
+  });
+});
+
+describe("Luma guest webhook plan", () => {
+  const guest = {
+    approval_status: "approved",
+    event: { id: GROK_BUILD_BOSTON_2027_EMBED_ID, name: "Grok Build Boston" },
+  };
+
+  it("records themes and the list only for an approved Grok Build guest", () => {
+    expect(lumaGuestWebhookPlan(guest)).toMatchObject({
+      recordThemes: true,
+      upsertContact: true,
+    });
+    expect(
+      lumaGuestWebhookPlan({ ...guest, approval_status: "pending_approval" })
+    ).toMatchObject({ recordThemes: true, upsertContact: false });
+    expect(
+      lumaGuestWebhookPlan({
+        ...guest,
+        event: { id: "evt-other", name: "Other night" },
+      })
+    ).toMatchObject({ recordThemes: false, upsertContact: false });
+  });
+});
+
+describe("attendance counted for Regular", () => {
+  it("ignores an unchecked webhook RSVP and keeps a CSV visit", () => {
+    const data = {
+      eventNames: ["One", "Two", "Three"],
+      events: [
+        { eventName: "One", csvFile: "old.csv", checkedIn: false },
+        { eventName: "Two", csvFile: "old.csv", checkedIn: true },
+        { eventName: "Three", csvFile: "luma-webhook", checkedIn: false },
+      ],
+    };
+    expect(attendedEventCount(data)).toBe(2);
+    expect(isRsvpOnlyRegular(data)).toBe(true);
   });
 });
 

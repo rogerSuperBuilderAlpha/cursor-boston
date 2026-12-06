@@ -9,6 +9,7 @@
  */
 
 import { createHmac, timingSafeEqual } from "crypto";
+import { GROK_BUILD_BOSTON_2027_EMBED_ID } from "@/lib/grok-build-boston-2027";
 
 const MAX_SKEW_SECONDS = 5 * 60;
 
@@ -36,4 +37,34 @@ export function verifyLumaWebhookSignature(
   const actualBuf = Buffer.from(signature);
   if (expectedBuf.length !== actualBuf.length) return false;
   return timingSafeEqual(expectedBuf, actualBuf);
+}
+
+const THEME_SKIPPED_STATUSES = new Set(["declined", "invited"]);
+
+/**
+ * Themes and the email list follow only approved guests of Grok Build Boston.
+ * Other events on the calendar, and waitlist or pending RSVPs, stay off both.
+ */
+export function lumaGuestWebhookPlan(guest: Record<string, unknown>): {
+  eventId: string;
+  eventName: string;
+  status: string;
+  recordThemes: boolean;
+  upsertContact: boolean;
+} {
+  const event =
+    guest.event && typeof guest.event === "object"
+      ? (guest.event as Record<string, unknown>)
+      : {};
+  const eventId = typeof event.id === "string" ? event.id : "";
+  const eventName = typeof event.name === "string" ? event.name : "";
+  const status = typeof guest.approval_status === "string" ? guest.approval_status : "";
+  const isGrokBuild = eventId === GROK_BUILD_BOSTON_2027_EMBED_ID;
+  return {
+    eventId,
+    eventName,
+    status,
+    recordThemes: isGrokBuild && !THEME_SKIPPED_STATUSES.has(status),
+    upsertContact: isGrokBuild && status === "approved",
+  };
 }
