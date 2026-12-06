@@ -1,9 +1,9 @@
 name: Deploy Firestore rules + indexes
 
-# Auto-deploys `config/firebase/firestore.rules` and
-# `config/firebase/firestore.indexes.json` whenever main moves and either
-# file (or `firebase.json`) changed. Vercel handles the Next.js app on
-# the same push; this workflow handles the Firebase side.
+# Auto-deploys Firestore rules and indexes, Storage rules, and Realtime
+# Database rules whenever main moves and one of those files (or
+# `firebase.json`) changed. Vercel handles the Next.js app on the same
+# push; this workflow handles the Firebase side.
 #
 # Manual trigger via workflow_dispatch is also wired so a maintainer can
 # re-run a deploy without pushing a new commit (useful after editing a
@@ -22,6 +22,8 @@ on:
     paths:
       - 'config/firebase/firestore.rules'
       - 'config/firebase/firestore.indexes.json'
+      - 'config/firebase/storage.rules'
+      - 'config/firebase/database.rules.json'
       - 'firebase.json'
       - '.github/workflows/firestore-deploy.yml'
   workflow_dispatch:
@@ -37,7 +39,7 @@ concurrency:
 
 jobs:
   deploy:
-    name: firebase deploy --only firestore:rules,firestore:indexes
+    name: firebase deploy rules + indexes
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -49,8 +51,10 @@ jobs:
         with:
           node-version-file: '.nvmrc'
 
-      - name: Validate firestore.indexes.json parses
-        run: node -e "JSON.parse(require('fs').readFileSync('config/firebase/firestore.indexes.json','utf8'))"
+      - name: Validate firestore.indexes.json and database.rules.json parse
+        run: |
+          node -e "JSON.parse(require('fs').readFileSync('config/firebase/firestore.indexes.json','utf8'))"
+          node -e "JSON.parse(require('fs').readFileSync('config/firebase/database.rules.json','utf8'))"
 
       - name: Write service-account credentials to a temp file
         env:
@@ -65,10 +69,10 @@ jobs:
           printf '%s' "$FIREBASE_SERVICE_ACCOUNT_JSON" > "$RUNNER_TEMP/sa.json"
           echo "GOOGLE_APPLICATION_CREDENTIALS=$RUNNER_TEMP/sa.json" >> "$GITHUB_ENV"
 
-      - name: Deploy Firestore rules + indexes
+      - name: Deploy Firestore, Storage, and Realtime Database rules
         run: |
           npx --yes firebase-tools@15 deploy \
-            --only firestore:rules,firestore:indexes \
+            --only firestore:rules,firestore:indexes,storage,database \
             --project cursor-boston \
             --non-interactive
 

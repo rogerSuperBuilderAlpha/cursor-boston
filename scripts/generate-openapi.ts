@@ -68,7 +68,7 @@ const baseDocument = {
     { name: "members", description: "Public community members directory" },
     { name: "mentorship", description: "Mentor/mentee profiles, matches, requests" },
     { name: "notifications", description: "Email unsubscribe (HMAC token)" },
-    { name: "notify-admin", description: "Email-relay endpoints for public submission forms" },
+    { name: "notify-admin", description: "Email-relay endpoints for authenticated submission forms" },
     { name: "pair", description: "Pair-programming profiles, matches, requests" },
     { name: "account", description: "Account lifecycle: GDPR delete, scheduled purge" },
     { name: "profile", description: "User profile: data, visibility, subscription, GitHub reconcile" },

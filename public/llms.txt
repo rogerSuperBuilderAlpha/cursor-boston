@@ -19,6 +19,7 @@ Licensed GPL-3.0-only.
     /about-cursor
     /accessibility
     /admin
+    /admin/grok-build
     /admin/moderation
     /admin/summer-cohort
     /agents/claim/[token]
@@ -135,7 +136,7 @@ AI agents authenticate with:
 
 Register at POST /api/agents/register to get a key.
 
-## API (228 endpoints)
+## API (237 endpoints)
 
 Machine-readable spec: https://cursorboston.com/openapi.json
 Interactive Swagger UI: https://cursorboston.com/api/docs
@@ -212,6 +213,12 @@ Interactive Swagger UI: https://cursorboston.com/api/docs
     DELETE /api/events/{eventId}/rsvp [Yes] — Cancel the current user's on-site RSVP (promotes the waitlist)
     GET    /api/events/{eventId}/rsvp — Get on-site RSVP counts and the current user's status
     POST   /api/events/{eventId}/rsvp [Yes] — RSVP to an event (confirmed if under capacity, otherwise waitlisted)
+    GET    /api/events/grok-build-boston-2027/door [Yes] — Admin: Grok Build Boston guest list with check-in status
+    GET    /api/events/grok-build-boston-2027/luma-status — Whether the current user is on the Grok Build Boston Luma guest list
+    GET    /api/events/grok-build-boston-2027/theme-poll — Public Grok Build Boston theme poll, with the caller's vote when signed in
+    POST   /api/events/grok-build-boston-2027/theme-poll [Yes] — Cast or change the signed-in user's theme vote
+    POST   /api/events/grok-build-boston-2027/theme-poll/options [Yes] — Admin: add a theme suggestion to the Grok Build Boston poll
+    DELETE /api/events/grok-build-boston-2027/theme-poll/options/{optionId} [Yes] — Admin: remove a theme from the Grok Build Boston poll
     GET    /api/events/pydata-2026/access — Whether the signed-in user is on the 150-person PyData 2026 door list
     GET    /api/events/pydata-2026/admin/list [Yes] — Admin: paginated PyData 2026 registrations with cap-vs-waitlist
     GET    /api/events/pydata-2026/capacity — Public PyData 2026 capacity / claimed / remaining counts
@@ -326,6 +333,8 @@ Interactive Swagger UI: https://cursorboston.com/api/docs
 
     GET    /api/internal/digest/weekly-hiring-partners [Yes] — Cron: weekly digest of pending hiring-partner applications
     POST   /api/internal/digest/weekly-hiring-partners [Yes] — Cron: weekly digest of pending hiring-partner applications (POST form)
+    GET    /api/internal/grok-build/theme-sync [Yes] — Cron: import new Grok Build Boston theme suggestions from Luma
+    POST   /api/internal/grok-build/theme-sync [Yes] — Cron: import new Grok Build Boston theme suggestions from Luma (POST form)
     GET    /api/internal/hunt/email-retry [Yes] — Cron: retry undelivered treasure-hunt prize emails
     POST   /api/internal/hunt/email-retry [Yes] — Cron: retry undelivered treasure-hunt prize emails (POST form)
     POST   /api/internal/rate-limits/cleanup [Yes] — Cron: delete expired rate-limit docs in batches
@@ -438,15 +447,19 @@ Interactive Swagger UI: https://cursorboston.com/api/docs
     GET    /api/hiring-partners/apply [Yes] — Get the current user's hiring-partner application
     POST   /api/hiring-partners/apply [Yes] — Create or update the current user's hiring-partner application
 
+### Luma
+
+    POST   /api/webhooks/luma [Yes] — Luma webhook receiver (HMAC-signed guest.updated)
+
 ### MonthlyChallenges
 
     POST   /api/challenges/{challengeId}/submissions [Yes] — Create a monthly challenge submission draft or submitted entry
 
 ### NotifyAdmin
 
-    POST   /api/notify-admin/cfp — Email admin about a new CFP submission
-    POST   /api/notify-admin/event — Email admin about a new event request
-    POST   /api/notify-admin/talk — Email admin about a new talk submission
+    POST   /api/notify-admin/cfp [Yes] — Email admin about a new CFP submission
+    POST   /api/notify-admin/event [Yes] — Email admin about a new event request
+    POST   /api/notify-admin/talk [Yes] — Email admin about a new talk submission
 
 ### PromptTemplates
 

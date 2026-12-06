@@ -458,9 +458,9 @@ _Talk-submission moderation queue._
 
 | Method | Endpoint | Auth | Description |
 |--------|----------|------|-------------|
-| POST | `/api/notify-admin/cfp` | No | Email admin about a new CFP submission |
-| POST | `/api/notify-admin/event` | No | Email admin about a new event request |
-| POST | `/api/notify-admin/talk` | No | Email admin about a new talk submission |
+| POST | `/api/notify-admin/cfp` | Yes | Email admin about a new CFP submission |
+| POST | `/api/notify-admin/event` | Yes | Email admin about a new event request |
+| POST | `/api/notify-admin/talk` | Yes | Email admin about a new talk submission |
 
 ## PromptTemplates
 
