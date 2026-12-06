@@ -9,7 +9,6 @@ import { NextRequest, NextResponse } from "next/server";
 import { sendEmail } from "@/lib/mailgun";
 import { parseRequestBody } from "@/lib/api-response";
 import { notifyAdminContract } from "@/lib/api-schemas/notify-admin";
-import { enforceNotifyAdminCaller } from "@/lib/notify-admin-guard";
 
 function escapeHtml(text: string | undefined): string {
   if (!text) return "";
@@ -34,9 +33,7 @@ export async function POST(request: NextRequest) {
         { status: 400 }
       );
     }
-    const { name, email, title, description, category, duration, experience, bio, linkedIn, twitter, previousTalks, submissionId, userId } = parsed.data;
-    const denied = await enforceNotifyAdminCaller(request, "talk", userId);
-    if (denied) return denied;
+    const { name, email, title, description, category, duration, experience, bio, linkedIn, twitter, previousTalks, submissionId } = parsed.data;
 
     await sendEmail({
       to: ADMIN_EMAIL,

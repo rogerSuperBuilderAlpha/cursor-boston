@@ -6,7 +6,7 @@
  */
 
 import { doc, setDoc, getDoc, serverTimestamp, Timestamp } from "firebase/firestore";
-import { auth, db } from "./firebase";
+import { db } from "./firebase";
 import { sanitizeText, sanitizeName } from "./sanitize";
 
 const ABSTRACT_MIN_WORDS = 1500;
@@ -147,12 +147,9 @@ export async function submitCfpProposal(
   await setDoc(docRef, payload, { merge: true });
 
   try {
-    const headers: Record<string, string> = { "Content-Type": "application/json" };
-    const token = await auth?.currentUser?.getIdToken();
-    if (token) headers.Authorization = `Bearer ${token}`;
     await fetch("/api/notify-admin/cfp", {
       method: "POST",
-      headers,
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ ...sanitized, userId }),
     });
   } catch {

@@ -22,7 +22,6 @@ import {
 } from "@/lib/members-public-snapshot";
 import { rebuildWorldSnapshotServer } from "@/lib/game/world-snapshot";
 import { rebuildWorld3DSnapshotServer } from "@/lib/game/world-snapshot-3d";
-import { secretsEqual } from "@/lib/secret-compare";
 
 // @contracts: internalContract.snapshotsRebuildGet, internalContract.snapshotsRebuildPost (lib/api-schemas/internal.ts)
 
@@ -55,7 +54,7 @@ async function handleRebuild(request: NextRequest): Promise<NextResponse> {
   }
 
   const secret = getCronSecret(request);
-  if (!secret || !secretsEqual(secret, CRON_SECRET)) {
+  if (!secret || secret !== CRON_SECRET) {
     logger.warn("Snapshots rebuild unauthorized", {
       endpoint: "/api/internal/snapshots/rebuild",
       invocationId,
