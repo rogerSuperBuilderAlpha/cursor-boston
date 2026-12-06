@@ -6,7 +6,7 @@
  */
 
 import { collection, addDoc, serverTimestamp } from "firebase/firestore";
-import { db } from "./firebase";
+import { auth, db } from "./firebase";
 
 export interface TalkSubmission {
   // Submitter info
@@ -41,6 +41,17 @@ export interface EventRequest {
   additionalInfo?: string;
 }
 
+async function postNotify(path: string, body: Record<string, unknown>): Promise<void> {
+  const headers: Record<string, string> = { "Content-Type": "application/json" };
+  const token = await auth?.currentUser?.getIdToken();
+  if (token) headers.Authorization = `Bearer ${token}`;
+  await fetch(path, {
+    method: "POST",
+    headers,
+    body: JSON.stringify(body),
+  });
+}
+
 /**
  * Submit a talk proposal to Firestore
  * Also creates an email document for Firebase Trigger Email extension
@@ -59,13 +70,10 @@ export async function submitTalkProposal(submission: TalkSubmission, userId?: st
   });
 
   try {
-    await fetch("/api/notify-admin/talk", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        ...submission,
-        submissionId: submissionRef.id,
-      }),
+    await postNotify("/api/notify-admin/talk", {
+      ...submission,
+      submissionId: submissionRef.id,
+      ...(userId ? { userId } : {}),
     });
   } catch {
     // Ignore; submission is saved
@@ -92,13 +100,10 @@ export async function submitEventRequest(request: EventRequest, userId?: string)
   });
 
   try {
-    await fetch("/api/notify-admin/event", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        ...request,
-        requestId: requestRef.id,
-      }),
+    await postNotify("/api/notify-admin/event", {
+      ...request,
+      requestId: requestRef.id,
+      ...(userId ? { userId } : {}),
     });
   } catch {
     // Ignore; request is saved

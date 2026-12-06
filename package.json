@@ -41,7 +41,7 @@
     "lint": "eslint .",
     "type-check": "tsc --noEmit",
     "test": "jest --config config/jest.config.js",
-    "test:rules": "firebase emulators:exec --only firestore \"npm test -- --runTestsByPath __tests__/config/firebase/firestore.rules.test.ts --testPathIgnorePatterns='^$'\"",
+    "test:rules": "firebase emulators:exec --only firestore,storage,database \"npm test -- --runInBand --runTestsByPath __tests__/config/firebase/firestore.rules.test.ts __tests__/config/firebase/storage.rules.test.ts __tests__/config/firebase/database.rules.test.ts --testPathIgnorePatterns='^$'\"",
     "test:watch": "jest --watch --config config/jest.config.js",
     "test:coverage": "jest --coverage --config config/jest.config.js",
     "test:e2e": "PLAYWRIGHT_BROWSERS_PATH=0 playwright test",

@@ -101,10 +101,10 @@ Trust boundaries are the seams where authority does not flow freely. Each bounda
 | **B1**   | HTTP requests             | TLS 1.2+ via Vercel-managed certs. HSTS header. No plaintext HTTP. (§6.1)                                                     |
 | **B2**   | Request → API handler     | `lib/middleware.ts` runs CSRF check + rate-limit dispatch + structured logging on every request to `app/api/**`.              |
 | **B3**   | Body → handler logic      | Every API route imports a contract from `lib/api-schemas/<area>.ts` and calls `contract.<route>.body.safeParse(...)`. CI gate `npm run check:route-contracts` blocks any new route that skips this step. |
-| **B4**   | Handler → Firestore       | All reads/writes go through Firebase Admin SDK, gated by `config/firebase/firestore.rules` (deny-by-default, per-collection allow rules using request.auth.uid and custom claims). Rules are unit-tested with the Firestore emulator and deployed automatically on push to `main`. |
+| **B4**   | Handler → Firestore       | Client SDK reads and writes are gated by `config/firebase/firestore.rules` (deny-by-default, per-collection allow rules using `request.auth.uid`). API handlers use the Firebase Admin SDK, which bypasses those rules, so each handler checks the Firebase ID token itself. Rules are unit-tested with the Firestore emulator. |
 | **B5**   | Server response → browser | React escapes by default. No `dangerouslySetInnerHTML` outside vetted Markdown rendering. CSP, X-Content-Type-Options, X-Frame-Options, Referrer-Policy headers set via Next.js config. |
 
-**Privileged actions** (admin/moderation) require Firebase custom claims (`admin: true`), checked both server-side at the handler and at the Firestore rules layer (defense in depth).
+**Privileged actions** (admin/moderation) require a Firebase admin claim or the legacy admin-email allowlist, checked in the API handler. Firestore rules do not read custom claims. A client cannot set `isAdmin` on their own user profile.
 
 ---
 
@@ -134,7 +134,7 @@ We argue, OWASP Top 10 (2021) item by item, that the corresponding weakness clas
 ### 6.1 A01 Broken Access Control
 
 - Firestore rules are the access-control mechanism for stored data. Every collection has an explicit rule; the rules file is unit-tested (`__tests__/config/firebase/firestore.rules.test.ts`).
-- Admin routes are double-gated: custom-claim check in the handler **and** in the rules.
+- Admin routes check the verified ID token in the handler. Firestore rules do not grant an admin role; privileged writes that must bypass ownership checks go through the Admin SDK after that handler check.
 - CSRF check on every state-changing API request (Next.js middleware).
 - No client-side authorization decisions are trusted — the server re-validates every request.
 

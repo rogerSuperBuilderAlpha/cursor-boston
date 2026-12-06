@@ -22,11 +22,15 @@ service cloud.firestore {
       allow delete: if request.auth != null && request.auth.uid == resource.data.userId;
     }
     
-    // Event requests - authenticated users can create, only owners can read/update/delete
+    // Event requests - callers can create only their own row, and cannot reassign it.
     match /eventRequests/{requestId} {
-      allow create: if request.auth != null;
+      allow create: if request.auth != null
+                    && request.resource.data.userId == request.auth.uid;
       allow read: if request.auth != null && request.auth.uid == resource.data.userId;
-      allow update, delete: if request.auth != null && request.auth.uid == resource.data.userId;
+      allow update: if request.auth != null
+                    && request.auth.uid == resource.data.userId
+                    && request.resource.data.userId == resource.data.userId;
+      allow delete: if request.auth != null && request.auth.uid == resource.data.userId;
     }
 
     // CFP submissions - one doc per user (doc ID = userId), create/read/update by owner
@@ -44,11 +48,11 @@ service cloud.firestore {
                   || (request.auth != null && request.auth.uid == userId);
       allow create: if request.auth != null
                     && request.auth.uid == userId
-                    && !request.resource.data.keys().hasAny(['cursor', 'earnedBadgeIds', 'pullRequestsCount', 'hackASprint2026ShowcaseBadge', 'hackASprint2026ShowcaseAwards', 'hackASprint2026Unlocked', 'hackASprint2026UnlockedAt', 'hackASprint2026CreditEmailSentAt']);
+                    && !request.resource.data.keys().hasAny(['isAdmin', 'cursor', 'earnedBadgeIds', 'pullRequestsCount', 'hackASprint2026ShowcaseBadge', 'hackASprint2026ShowcaseAwards', 'hackASprint2026Unlocked', 'hackASprint2026UnlockedAt', 'hackASprint2026CreditEmailSentAt']);
       allow update: if request.auth != null 
                     && request.auth.uid == userId
                     && !request.resource.data.diff(resource.data).affectedKeys()
-                        .hasAny(['uid', 'createdAt', 'role', 'email', 'cursor', 'earnedBadgeIds', 'pullRequestsCount', 'hackASprint2026ShowcaseBadge', 'hackASprint2026ShowcaseAwards', 'hackASprint2026Unlocked', 'hackASprint2026UnlockedAt', 'hackASprint2026CreditEmailSentAt']);
+                        .hasAny(['uid', 'createdAt', 'role', 'isAdmin', 'email', 'cursor', 'earnedBadgeIds', 'pullRequestsCount', 'hackASprint2026ShowcaseBadge', 'hackASprint2026ShowcaseAwards', 'hackASprint2026Unlocked', 'hackASprint2026UnlockedAt', 'hackASprint2026CreditEmailSentAt']);
       allow delete: if false; // Users cannot delete their own accounts via client
 
       // Cursor API keys are encrypted and stored server-side only.
@@ -57,11 +61,10 @@ service cloud.firestore {
       }
     }
     
-    // Email lookup collection - maps emails to user UIDs for multi-email login
-    // SECURITY: Restricted to authenticated users to prevent email enumeration
+    // Email lookup collection - maps emails to user UIDs for multi-email login.
+    // Admin SDK only. Login resolution goes through /api/auth/resolve-email.
     match /emailLookup/{email} {
-      allow read: if request.auth != null;
-      allow write: if false; // Only server-side writes via Admin SDK
+      allow read, write: if false;
     }
     
     // Email verifications - server-side only for security
@@ -112,10 +115,11 @@ service cloud.firestore {
       allow create, delete, update: if false;
     }
     
-    // Pull requests - read-only for authenticated users, server-side writes only
+    // Pull requests - owners can read their own rows. Client queries filter
+    // on userId. Webhook writes use the Admin SDK.
     match /pullRequests/{prId} {
-      allow read: if request.auth != null;
-      allow write: if false; // Only server-side writes via webhook
+      allow read: if request.auth != null && request.auth.uid == resource.data.userId;
+      allow write: if false;
     }
 
     // Certificates - public read for LinkedIn verification, server-side writes only
@@ -167,18 +171,29 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    // Hackathons - pool: user can create/delete own doc; anyone authenticated can read pool for listing
+    // Hackathons - pool: a user can create, read, and delete only their own row.
+    // The find-a-team board is served by /api/hackathons/pool-dashboard.
     match /hackathonPool/{docId} {
       allow create: if request.auth != null && request.resource.data.userId == request.auth.uid;
-      allow read: if request.auth != null;
+      allow read: if request.auth != null && resource.data.userId == request.auth.uid;
       allow update, delete: if request.auth != null && resource.data.userId == request.auth.uid;
     }
 
-    // Hackathons - teams: create if auth; read if member or auth (for pool/invite flows); update/delete if auth in memberIds
+    // Hackathons - teams: a signed-in user may create a team that contains only
+    // themselves, with wins still at 0. Roster changes, wins, and profile
+    // edits go through the Admin SDK (invite accept, join accept, leave, profile).
     match /hackathonTeams/{teamId} {
-      allow create: if request.auth != null && request.auth.uid in request.resource.data.memberIds;
-      allow read: if request.auth != null;
-      allow update, delete: if request.auth != null && request.auth.uid in resource.data.memberIds;
+      allow create: if request.auth != null
+                    && request.resource.data.keys().hasOnly(['hackathonId', 'memberIds', 'createdBy', 'createdAt', 'wins'])
+                    && request.resource.data.hackathonId is string
+                    && request.resource.data.hackathonId.size() > 0
+                    && request.resource.data.memberIds is list
+                    && request.resource.data.memberIds.size() == 1
+                    && request.resource.data.memberIds[0] == request.auth.uid
+                    && request.resource.data.createdBy == request.auth.uid
+                    && request.resource.data.wins == 0;
+      allow read: if request.auth != null && request.auth.uid in resource.data.memberIds;
+      allow update, delete: if false;
     }
 
     // Hackathons - invites: create by fromUserId; read by toUserId or team members; update (accept/decline) by toUserId
@@ -315,11 +330,36 @@ service cloud.firestore {
       );
     }
 
-    // Pair Programming - Sessions: read/update by participants
+    // Pair Programming - Sessions: participants may start, complete, and
+    // write their own notes. They cannot change who is in the session,
+    // the session type, or the other participant's notes.
     match /pair_sessions/{sessionId} {
       allow read: if request.auth != null && request.auth.uid in resource.data.participantIds;
       allow create: if false; // Created server-side when request is accepted
-      allow update: if request.auth != null && request.auth.uid in resource.data.participantIds;
+      allow update: if request.auth != null
+                    && request.auth.uid in resource.data.participantIds
+                    && request.resource.data.participantIds == resource.data.participantIds
+                    && request.resource.data.diff(resource.data).affectedKeys()
+                        .hasOnly(['status', 'startedAt', 'completedAt', 'notes', 'updatedAt'])
+                    && (
+                      request.resource.data.status == resource.data.status
+                      || (
+                        resource.data.status == "scheduled"
+                        && request.resource.data.status == "in-progress"
+                      )
+                      || (
+                        resource.data.status == "in-progress"
+                        && request.resource.data.status == "completed"
+                      )
+                    )
+                    && (
+                      !request.resource.data.diff(resource.data).affectedKeys().hasAny(['notes'])
+                      || (
+                        request.resource.data.notes is map
+                        && request.resource.data.notes.diff(resource.data.get('notes', {})).affectedKeys()
+                            .hasOnly([request.auth.uid])
+                      )
+                    );
       allow delete: if false; // Sessions should not be deleted
     }
 
@@ -471,39 +511,22 @@ service cloud.firestore {
       allow create, update, delete: if false;
     }
 
-    // Game — Heroes v2 registry. Persistent records for every hero that
-    // has ever existed; survives Armageddon. World-readable so the All
-    // Heroes / Hall of the Fallen views work. Per-hero visibility filtering
-    // (hide currentTileId/stamina unless viewer is adjacent or owner) is
-    // enforced at the API layer, not in rules. All writes go through the
-    // Admin SDK via lib/game/hero-registry.ts.
+    // Game — Heroes v2 registry. Clients use /api/game/heroes, which hides
+    // currentTileId and stamina. Direct client reads would skip that filter,
+    // so the collection and its lore subcollections are Admin SDK only.
     match /game_heroes/{heroId} {
-      allow read: if request.auth != null;
-      allow create, update, delete: if false;
+      allow read, write: if false;
 
-      // Per-hero append-only event log. Same rule shape — authenticated
-      // read, server-only writes. Event filtering (only show events from
-      // your tenure unless hero is deceased) is enforced at the API layer.
       match /events/{eventId} {
-        allow read: if request.auth != null;
-        allow create, update, delete: if false;
+        allow read, write: if false;
       }
 
-      // In-game chronicle chapters contributed via the hero detail page.
-      // Authenticated read; all writes flow through /api/game/heroes/
-      // [heroId]/chapter (rate-limited, owner-auto-approves, others
-      // submit pending). Soft-delete by author or admin.
       match /chapters/{chapterId} {
-        allow read: if request.auth != null;
-        allow create, update, delete: if false;
+        allow read, write: if false;
       }
 
-      // Eulogies posted on deceased / awaiting-resurrection heroes.
-      // Authenticated read; writes flow through /api/game/heroes/
-      // [heroId]/epitaph. Soft-delete by author or admin.
       match /epitaphs/{epitaphId} {
-        allow read: if request.auth != null;
-        allow create, update, delete: if false;
+        allow read, write: if false;
       }
     }
 
@@ -602,6 +625,30 @@ service cloud.firestore {
     // never see them. Listed so the registry-guard test classifies them
     // explicitly.
     match /accountDeletions/{uid} {
+      allow read, write: if false;
+    }
+
+    // Grok Build Boston 2027 theme poll. Clients use the API; the Admin SDK
+    // writes votes, theme options, and the Luma sync cursor.
+    match /grokBuildBoston2027Votes/{voteId} {
+      allow read, write: if false;
+    }
+    match /grokBuildBoston2027Themes/{themeId} {
+      allow read, write: if false;
+    }
+    match /grokBuildBoston2027Meta/{docId} {
+      allow read, write: if false;
+    }
+
+    // Summer cohort applications, votes, and intake surveys. All access is
+    // through authenticated API routes using the Admin SDK.
+    match /summerCohortApplications/{userId} {
+      allow read, write: if false;
+    }
+    match /summerCohortVotes/{voteId} {
+      allow read, write: if false;
+    }
+    match /summerCohortIntakeSurveys/{docId} {
       allow read, write: if false;
     }
   }

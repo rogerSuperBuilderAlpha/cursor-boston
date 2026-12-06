@@ -261,6 +261,257 @@ describe("Firestore rules: badge trust boundaries", () => {
     );
   });
 
+  it("blocks a user from writing isAdmin on their own profile", async () => {
+    if (!testEnv) throw new Error("Firestore rules test environment was not initialized.");
+    const uid = "user-admin-flag";
+    const ownerDb = testEnv.authenticatedContext(uid).firestore();
+    const userRef = doc(ownerDb, "users", uid);
+
+    await assertFails(
+      setDoc(userRef, {
+        uid,
+        displayName: "Flag Setter",
+        visibility: { isPublic: false },
+        isAdmin: true,
+      })
+    );
+
+    await assertSucceeds(
+      setDoc(userRef, {
+        uid,
+        displayName: "Flag Setter",
+        visibility: { isPublic: false },
+      })
+    );
+
+    await assertFails(updateDoc(userRef, { isAdmin: true }));
+  });
+
+  it("eventRequests: create is bound to the caller and userId cannot be reassigned", async () => {
+    if (!testEnv) throw new Error("Firestore rules test environment was not initialized.");
+    const owner = testEnv.authenticatedContext("owner").firestore();
+    const other = testEnv.authenticatedContext("other").firestore();
+    const guest = testEnv.unauthenticatedContext().firestore();
+    const requestRef = doc(owner, "eventRequests", "req-1");
+
+    await assertFails(
+      setDoc(doc(guest, "eventRequests", "req-guest"), {
+        userId: "owner",
+        title: "Guest request",
+      })
+    );
+
+    await assertFails(
+      setDoc(requestRef, {
+        userId: "other",
+        title: "Spoofed request",
+      })
+    );
+
+    await assertSucceeds(
+      setDoc(requestRef, {
+        userId: "owner",
+        title: "Real request",
+        status: "pending",
+      })
+    );
+
+    await assertFails(updateDoc(requestRef, { userId: "other" }));
+    await assertFails(updateDoc(doc(other, "eventRequests", "req-1"), { title: "Hijack" }));
+    await assertSucceeds(getDoc(requestRef));
+    await assertFails(getDoc(doc(other, "eventRequests", "req-1")));
+  });
+
+  it("emailLookup: client read and write are denied", async () => {
+    if (!testEnv) throw new Error("Firestore rules test environment was not initialized.");
+    const ownerDb = testEnv.authenticatedContext("reader").firestore();
+    const guestDb = testEnv.unauthenticatedContext().firestore();
+    const ref = doc(ownerDb, "emailLookup", "person@example.com");
+
+    await assertFails(getDoc(ref));
+    await assertFails(setDoc(ref, { uid: "reader" }));
+    await assertFails(getDoc(doc(guestDb, "emailLookup", "person@example.com")));
+  });
+
+  it("pair_sessions: a participant can update only their own notes and legal status", async () => {
+    if (!testEnv) throw new Error("Firestore rules test environment was not initialized.");
+    const sessionId = "session-1";
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), "pair_sessions", sessionId), {
+        participantIds: ["user-a", "user-b"],
+        sessionType: "build-together",
+        status: "scheduled",
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      });
+    });
+
+    const a = testEnv.authenticatedContext("user-a").firestore();
+    const b = testEnv.authenticatedContext("user-b").firestore();
+    const stranger = testEnv.authenticatedContext("user-c").firestore();
+    const sessionA = doc(a, "pair_sessions", sessionId);
+
+    await assertFails(
+      updateDoc(sessionA, {
+        status: "completed",
+        updatedAt: new Date(),
+      })
+    );
+
+    await assertSucceeds(
+      updateDoc(sessionA, {
+        status: "in-progress",
+        startedAt: new Date(),
+        updatedAt: new Date(),
+      })
+    );
+
+    await assertSucceeds(
+      updateDoc(sessionA, {
+        status: "completed",
+        completedAt: new Date(),
+        updatedAt: new Date(),
+        "notes.user-a": { whatWeWorkedOn: "rules", whatILearned: "allowlists" },
+      })
+    );
+
+    await assertFails(
+      updateDoc(doc(b, "pair_sessions", sessionId), {
+        updatedAt: new Date(),
+        "notes.user-a": { whatWeWorkedOn: "overwrite", whatILearned: "no" },
+      })
+    );
+
+    await assertFails(
+      updateDoc(sessionA, {
+        participantIds: ["user-a", "user-c"],
+        updatedAt: new Date(),
+      })
+    );
+
+    await assertFails(
+      updateDoc(doc(stranger, "pair_sessions", sessionId), {
+        updatedAt: new Date(),
+      })
+    );
+  });
+
+  it("hackathonTeams: create is a solo team at zero wins, and client updates are denied", async () => {
+    if (!testEnv) throw new Error("Firestore rules test environment was not initialized.");
+    const owner = testEnv.authenticatedContext("captain").firestore();
+    const teamRef = doc(owner, "hackathonTeams", "team-1");
+
+    await assertFails(
+      setDoc(teamRef, {
+        hackathonId: "hack-1",
+        memberIds: ["captain", "plant"],
+        createdBy: "captain",
+        createdAt: new Date(),
+        wins: 0,
+      })
+    );
+
+    await assertFails(
+      setDoc(teamRef, {
+        hackathonId: "hack-1",
+        memberIds: ["captain"],
+        createdBy: "captain",
+        createdAt: new Date(),
+        wins: 1,
+      })
+    );
+
+    await assertSucceeds(
+      setDoc(teamRef, {
+        hackathonId: "hack-1",
+        memberIds: ["captain"],
+        createdBy: "captain",
+        createdAt: new Date(),
+        wins: 0,
+      })
+    );
+
+    await assertFails(updateDoc(teamRef, { wins: 3 }));
+    await assertFails(getDoc(doc(testEnv.unauthenticatedContext().firestore(), "hackathonTeams", "team-1")));
+    await assertSucceeds(getDoc(teamRef));
+  });
+
+  it("admin-only event collections deny client read and write", async () => {
+    if (!testEnv) throw new Error("Firestore rules test environment was not initialized.");
+    const db = testEnv.authenticatedContext("member").firestore();
+    const names = [
+      "grokBuildBoston2027Votes",
+      "grokBuildBoston2027Themes",
+      "grokBuildBoston2027Meta",
+      "summerCohortApplications",
+      "summerCohortVotes",
+      "summerCohortIntakeSurveys",
+    ];
+    for (const name of names) {
+      const ref = doc(db, name, "member");
+      await assertFails(getDoc(ref));
+      await assertFails(setDoc(ref, { uid: "member" }));
+    }
+  });
+
+  it("pullRequests: only the owning user can read", async () => {
+    if (!testEnv) throw new Error("Firestore rules test environment was not initialized.");
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), "pullRequests", "pr-1"), {
+        userId: "author",
+        state: "merged",
+        number: 1,
+      });
+    });
+
+    const author = testEnv.authenticatedContext("author").firestore();
+    const other = testEnv.authenticatedContext("other").firestore();
+    await assertSucceeds(getDoc(doc(author, "pullRequests", "pr-1")));
+    await assertFails(getDoc(doc(other, "pullRequests", "pr-1")));
+    await assertFails(setDoc(doc(author, "pullRequests", "pr-2"), { userId: "author" }));
+  });
+
+  it("hackathonPool: a user can read only their own row", async () => {
+    if (!testEnv) throw new Error("Firestore rules test environment was not initialized.");
+    const owner = testEnv.authenticatedContext("owner").firestore();
+    const other = testEnv.authenticatedContext("other").firestore();
+    await assertSucceeds(
+      setDoc(doc(owner, "hackathonPool", "owner_hack-1"), {
+        userId: "owner",
+        hackathonId: "hack-1",
+      })
+    );
+    await assertSucceeds(getDoc(doc(owner, "hackathonPool", "owner_hack-1")));
+    await assertFails(getDoc(doc(other, "hackathonPool", "owner_hack-1")));
+  });
+
+  it("hackathonTeams: only members can read a team", async () => {
+    if (!testEnv) throw new Error("Firestore rules test environment was not initialized.");
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), "hackathonTeams", "team-shared"), {
+        hackathonId: "hack-1",
+        memberIds: ["captain", "mate"],
+        createdBy: "captain",
+        wins: 0,
+      });
+    });
+
+    const captain = testEnv.authenticatedContext("captain").firestore();
+    const stranger = testEnv.authenticatedContext("stranger").firestore();
+    await assertSucceeds(getDoc(doc(captain, "hackathonTeams", "team-shared")));
+    await assertFails(getDoc(doc(stranger, "hackathonTeams", "team-shared")));
+  });
+
+  it("game_heroes: client read and write are denied, including lore subcollections", async () => {
+    if (!testEnv) throw new Error("Firestore rules test environment was not initialized.");
+    const db = testEnv.authenticatedContext("player").firestore();
+    await assertFails(getDoc(doc(db, "game_heroes", "hero-1")));
+    await assertFails(setDoc(doc(db, "game_heroes", "hero-1"), { currentTileId: "t1", stamina: 9 }));
+    await assertFails(getDoc(doc(db, "game_heroes", "hero-1", "events", "e1")));
+    await assertFails(getDoc(doc(db, "game_heroes", "hero-1", "chapters", "c1")));
+    await assertFails(getDoc(doc(db, "game_heroes", "hero-1", "epitaphs", "p1")));
+  });
+
   it("hackathonShowcaseVotes: unauthenticated read denied", async () => {
     if (!testEnv) {
       throw new Error(

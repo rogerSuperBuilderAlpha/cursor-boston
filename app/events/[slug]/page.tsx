@@ -12,11 +12,19 @@ import { notFound } from "next/navigation";
 import eventsData from "@/content/events.json";
 import type { EventsData } from "@/types/events";
 import CoworkingSlots from "@/components/events/CoworkingSlots";
+import { GrokBuildLumaStatus } from "@/components/events/GrokBuildLumaStatus";
+import { GrokBuildThemePoll } from "@/components/events/GrokBuildThemePoll";
 import { EventRsvpCard } from "@/components/events/EventRsvpCard";
+import { LumaEmbed } from "@/components/hackathons/LumaEmbed";
+import {
+  GROK_BUILD_BOSTON_2027_EMBED_ID,
+  GROK_BUILD_BOSTON_2027_SLUG,
+} from "@/lib/grok-build-boston-2027";
 import { eventSupportsOnSiteRsvp } from "@/lib/event-rsvp-core";
 import {
   getLumaCheckoutEventId,
   getLumaCheckoutHref,
+  publicEventImageUrl,
 } from "@/lib/luma-event";
 import { PYDATA_2026_EVENT_SLUG } from "@/lib/pydata-2026";
 import { HuntSourceComment } from "@/components/hunt/HuntSourceComment";
@@ -176,7 +184,7 @@ export async function generateMetadata({
       description: event.description,
       images: [
         {
-          url: `https://cursorboston.com${event.image}`,
+          url: publicEventImageUrl(event.image),
           width: 1200,
           height: 630,
           alt: event.title,
@@ -188,7 +196,7 @@ export async function generateMetadata({
       card: "summary_large_image",
       title: event.title,
       description: event.description,
-      images: [`https://cursorboston.com${event.image}`],
+      images: [publicEventImageUrl(event.image)],
     },
     alternates: {
       canonical: `https://cursorboston.com/events/${event.slug}`,
@@ -235,7 +243,7 @@ export default async function EventPage({
       name: "Cursor Boston",
       url: "https://cursorboston.com",
     },
-    image: `https://cursorboston.com${event.image}`,
+    image: publicEventImageUrl(event.image),
     url: `https://cursorboston.com/events/${event.slug}`,
     ...(event.capacity && { maximumAttendeeCapacity: event.capacity }),
   };
@@ -274,7 +282,7 @@ export default async function EventPage({
           {/* Event Image */}
           <div className="relative aspect-square lg:aspect-auto lg:min-h-[600px] bg-neutral-900">
             <Image
-              src={event.image}
+              src={event.image.startsWith("http") ? event.image : event.image}
               alt={event.title}
               fill
               className="object-contain"
@@ -439,9 +447,31 @@ export default async function EventPage({
                 capacity={event.capacity}
               />
             ) : null}
+            {event.slug === GROK_BUILD_BOSTON_2027_SLUG ? <GrokBuildLumaStatus /> : null}
           </div>
         </div>
       </section>
+
+      {event.slug === GROK_BUILD_BOSTON_2027_SLUG ? (
+        <>
+          <GrokBuildThemePoll />
+          <section className="py-12 px-6 border-b border-neutral-200 dark:border-neutral-800">
+            <div className="max-w-3xl mx-auto">
+              <h2 className="text-2xl md:text-3xl font-bold text-foreground mb-4">
+                Register
+              </h2>
+              <p className="text-neutral-600 dark:text-neutral-300 mb-6">
+                Registration is free and needs host approval. The form asks what the theme should be.
+              </p>
+              <LumaEmbed
+                embedId={GROK_BUILD_BOSTON_2027_EMBED_ID}
+                title="Grok Build Boston registration"
+                aspect="video"
+              />
+            </div>
+          </section>
+        </>
+      ) : null}
 
       {/* How to Participate — events requiring both Luma + website registration */}
       {websiteRegistration && (

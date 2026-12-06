@@ -97,6 +97,21 @@ export const internalContract = c.router(
       responses: { 200: PassthroughOk, ...cronErrors },
       metadata: { errorCodes: ["UNAUTHORIZED", "SERVER_ERROR"] as const },
     },
+    grokBuildThemeSyncGet: {
+      method: "GET",
+      path: "/api/internal/grok-build/theme-sync",
+      summary: "Cron: import new Grok Build Boston theme suggestions from Luma",
+      responses: { 200: PassthroughOk, ...cronErrors },
+      metadata: { errorCodes: ["UNAUTHORIZED", "SERVER_ERROR"] as const },
+    },
+    grokBuildThemeSyncPost: {
+      method: "POST",
+      path: "/api/internal/grok-build/theme-sync",
+      summary: "Cron: import new Grok Build Boston theme suggestions from Luma (POST form)",
+      body: z.object({}).optional(),
+      responses: { 200: PassthroughOk, ...cronErrors },
+      metadata: { errorCodes: ["UNAUTHORIZED", "SERVER_ERROR"] as const },
+    },
   },
   { pathPrefix: "", strictStatusCodes: true }
 );

@@ -11,6 +11,7 @@ import { getAdminDb } from "@/lib/firebase-admin";
 import { getCurrentVirtualHackathonId, isVirtualHackathonId } from "@/lib/hackathons";
 import { hackathonsContract } from "@/lib/api-schemas/hackathons";
 import { fetchWithTimeout } from "@/lib/http-fetch";
+import { secretsEqual } from "@/lib/secret-compare";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -51,7 +52,7 @@ export async function GET(request: NextRequest) {
       );
     }
     
-    if (!cronSecret || cronSecret !== CRON_SECRET) {
+    if (!cronSecret || !secretsEqual(cronSecret, CRON_SECRET)) {
       return NextResponse.json(
         { error: "Unauthorized: Invalid or missing cron secret" },
         { status: 401 }

@@ -6,12 +6,12 @@ The latest review covered **develop tip** at the date below; the next review is 
 
 | Field | Value |
 | --- | --- |
-| **Latest review date** | 2026-05-19 |
-| **Reviewer(s)** | Maintainer team + `/security-review` automated audit pass (Claude Opus 4.7) |
-| **Scope** | Whole codebase on `develop` tip — auth, authz (Firestore rules), API input validation, secrets handling, cryptographic operations, output encoding/XSS, file uploads, external requests/SSRF, OAuth flows, Firestore query patterns, middleware, error handling |
-| **Excluded** | Test files; theoretical/style concerns; DOS / rate-limiting class issues (covered separately); regex DOS; pure documentation; React XSS without `dangerouslySetInnerHTML` |
-| **Result** | **No high-confidence findings.** Codebase demonstrates mature security practices across all critical areas examined. |
-| **Next review** | 2026-08-19 (90-day cadence, aligned with `docs/DOCUMENTATION_REVIEW.md`) |
+| **Latest review date** | 2026-12-06 |
+| **Reviewer(s)** | Maintainer pass over Firestore, Realtime Database, Storage, and Admin SDK routes |
+| **Scope** | Database rules, client writes that those rules must allow, API routes that bypass rules (auth, cron secrets, notify-admin mail), account-deletion registry coverage for the new admin-only collections |
+| **Excluded** | Live probing of production; exploit reproduction; dependency CVE sweep (CI already runs `npm audit`, CodeQL, and gitleaks); intentional public reads left unchanged |
+| **Result** | **Authorization gaps closed.** Public product data stays public and is listed below. |
+| **Next review** | 2027-03-06 (90-day cadence, aligned with `docs/DOCUMENTATION_REVIEW.md`) |
 
 ## Continuous security gates
 
@@ -28,12 +28,33 @@ The codebase is also under continuous security review via CI. These run on every
 
 ## Latest review findings
 
-No high-confidence exploitable vulnerabilities were discovered in the develop-tip pass.
+Closed in this pass:
+
+- `eventRequests` create now requires `userId` to be the signed-in user, and updates cannot reassign it.
+- `emailLookup` is Admin SDK only. Login resolution stays on `/api/auth/resolve-email`.
+- Clients cannot set `isAdmin` on `users/{uid}`. API admin checks stay on the ID token.
+- `pair_sessions` updates are limited to status transitions the session page uses, plus the caller's own notes.
+- `hackathonTeams` create is a one-member team with `wins == 0`. Roster, wins, and profile edits stay on the Admin SDK.
+- Explicit deny rules cover the Grok Build 2027 poll collections and the summer-cohort application, vote, and intake collections. Account deletion cascades applications (doc id is the uid), votes (`voterUid`), and intake surveys (`uid`). Theme options and the Luma sync cursor are not user data.
+- `/api/notify-admin/{cfp,talk,event}` require a Firebase user, require `userId` to be that user, and rate-limit per IP.
+- `CRON_SECRET` checks use a shared constant-time compare.
+- `game_heroes` and its lore subcollections are Admin SDK only. Hero pages already use `/api/game/heroes`, which hides tile and stamina.
+- `pullRequests` reads are limited to the row's `userId`. Client queries already filter that way.
+- `hackathonPool` reads are limited to the owner's row, and `hackathonTeams` reads are limited to members. The find-a-team board stays on `/api/hackathons/pool-dashboard`.
+- Storage and Realtime Database rules have emulator tests, and `.github/workflows/firestore-deploy.yml` deploys them with the Firestore rules.
+
+Accepted public surfaces:
+
+- Community feed, certificates, cookbook entries, public agent profiles, and profile photos are public product data. Profile-photo writes stay limited to the owner's image under 5 MB.
+- The game map (`game_world_snapshots` and the other signed-in world reads) is the shared board.
+- Live session timer and queue stay world-readable and server-write-only. Session ids are Firestore auto-ids, and `/live/[sessionId]` is the audience screen for people who are not signed in.
+
+The Firestore deploy workflow has been failing since May 2026 because the deploy service account lacks `roles/serviceusage.serviceUsageConsumer` on the `cursor-boston` project. That role is granted in GCP, not in this repo. This pass did not deploy.
 
 ## Areas reviewed and cleared
 
 - **Authentication & session handling** (`lib/server-auth.ts`, `lib/middleware.ts`, `lib/firebase-admin.ts`): Firebase ID token verification, dual admin-claim paths (explicit claims + legacy email fallback) properly gated, clear separation between claim-based and email-based admin elevation.
-- **Firestore security rules** (`config/firebase/firestore.rules`): Strict ownership checks on user-owned data; server-authoritative fields (`status`, `approvedAt`, `completedAt`) protected; sensitive collections (`ludwittTokens`, `apiRateLimits`, `emailVerifications`) restricted to Admin SDK; publicly readable data explicitly marked; nested rules validate `memberIds` before allowing transactional operations.
+- **Firestore security rules** (`config/firebase/firestore.rules`): Ownership checks on user-owned data; server-authoritative fields protected; `emailLookup`, cohort, and Grok Build poll collections restricted to the Admin SDK; `isAdmin` is not client-writable; publicly readable data is explicit. Admin claims are enforced in API handlers, not in rules. The Admin SDK bypasses rules.
 - **API route input validation** — sample of 8+ routes spanning agents, game, community, auth, and admin endpoints all use Zod schemas before any business logic; Firestore queries use parameterized `.where()` operators, never string-based construction.
 - **Secrets handling**: `.env.local` gitignored; service account loaded via `FIREBASE_SERVICE_ACCOUNT_JSON` env var; admin email lists sourced from environment; no API keys found in source.
 - **Cryptographic operations**: Email verification tokens via `crypto.randomBytes(32)` (256 bits) stored as SHA-256 hashes, format-validated before DB query; agent API keys via `crypto.randomBytes(16)` hashed with SHA-256; GitHub webhook signatures verified via HMAC-SHA256 with 1 MB payload cap.
