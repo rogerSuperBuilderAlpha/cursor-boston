@@ -12,6 +12,8 @@ export interface VerifiedUser {
   uid: string;
   name?: string;
   email?: string;
+  /** Firebase `email_verified`. Unverified addresses cannot be treated as proof of inbox control. */
+  emailVerified?: boolean;
   picture?: string;
   isAdmin?: boolean;
   role?: string;
@@ -97,6 +99,7 @@ async function verifyRequestUser(
     uid: decoded.uid,
     name: decoded.name,
     email: decoded.email,
+    emailVerified: decoded.email_verified === true,
     picture: decoded.picture,
     isAdmin,
     role,

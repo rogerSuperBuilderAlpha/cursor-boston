@@ -168,6 +168,70 @@ export async function syncLumaThemeSuggestions(
   };
 }
 
+function stringList(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return value.filter((label): label is string => typeof label === "string");
+}
+
+/**
+ * Unions theme labels into the sync doc inside a transaction so two overlapping
+ * syncs cannot drop a label an admin already removed.
+ */
+async function claimThemeLabels(
+  db: Firestore,
+  input: {
+    labels: string[];
+    tooLongTexts: string[];
+    now: Date;
+    lastAttemptAt?: string;
+  }
+): Promise<{ claimed: string[]; skippedDuplicate: number }> {
+  const ref = db.collection(SYNC_COLLECTION).doc(SYNC_DOC);
+  return db.runTransaction(async (tx) => {
+    const snap = await tx.get(ref);
+    const meta = (snap.exists ? snap.data() : {}) as Record<string, unknown>;
+    const imported = new Set(stringList(meta.importedLabels));
+    const review = new Set(stringList(meta.reviewLabels));
+    for (const text of input.tooLongTexts) {
+      if (review.size >= REVIEW_LABEL_MAX) break;
+      review.add(text.slice(0, REVIEW_TEXT_MAX));
+    }
+    const claimed: string[] = [];
+    let skippedDuplicate = 0;
+    for (const label of input.labels) {
+      const key = label.toLowerCase();
+      if (imported.has(key)) {
+        skippedDuplicate += 1;
+        continue;
+      }
+      imported.add(key);
+      claimed.push(label);
+    }
+    tx.set(ref, {
+      lastAttemptAt:
+        input.lastAttemptAt ??
+        (typeof meta.lastAttemptAt === "string" ? meta.lastAttemptAt : input.now.toISOString()),
+      importedLabels: [...imported],
+      reviewLabels: [...review],
+    });
+    return { claimed, skippedDuplicate };
+  });
+}
+
+/** Keeps an admin-removed label off the poll across later syncs. */
+export async function retainRemovedThemeLabel(db: Firestore, label: string): Promise<void> {
+  const key = label.trim().toLowerCase();
+  if (!key) return;
+  const ref = db.collection(SYNC_COLLECTION).doc(SYNC_DOC);
+  await db.runTransaction(async (tx) => {
+    const snap = await tx.get(ref);
+    const meta = (snap.exists ? snap.data() : {}) as Record<string, unknown>;
+    const imported = new Set(stringList(meta.importedLabels));
+    imported.add(key);
+    tx.set(ref, { importedLabels: [...imported] }, { merge: true });
+  });
+}
+
 export async function recordThemeLabels(
   db: Firestore,
   input: {
@@ -178,32 +242,16 @@ export async function recordThemeLabels(
   }
 ): Promise<{ added: string[]; skippedDuplicate: number }> {
   const now = input.now ?? new Date();
-  const ref = db.collection(SYNC_COLLECTION).doc(SYNC_DOC);
-  const snap = await ref.get();
-  const meta = (snap.exists ? snap.data() : {}) as Record<string, unknown>;
-  const imported = new Set(
-    Array.isArray(meta.importedLabels)
-      ? meta.importedLabels.filter((label): label is string => typeof label === "string")
-      : []
-  );
-  const review = new Set(
-    Array.isArray(meta.reviewLabels)
-      ? meta.reviewLabels.filter((label): label is string => typeof label === "string")
-      : []
-  );
-  for (const text of input.tooLongTexts) {
-    if (review.size >= REVIEW_LABEL_MAX) break;
-    review.add(text.slice(0, REVIEW_TEXT_MAX));
-  }
+  const claimed = await claimThemeLabels(db, {
+    labels: input.labels,
+    tooLongTexts: input.tooLongTexts,
+    now,
+    lastAttemptAt: input.lastAttemptAt,
+  });
 
   const added: string[] = [];
-  let skippedDuplicate = 0;
-  for (const label of input.labels) {
-    const key = label.toLowerCase();
-    if (imported.has(key)) {
-      skippedDuplicate += 1;
-      continue;
-    }
+  let skippedDuplicate = claimed.skippedDuplicate;
+  for (const label of claimed.claimed) {
     try {
       await addThemeOption(db, { label, adminUid: "luma", now });
       added.push(label);
@@ -214,16 +262,7 @@ export async function recordThemeLabels(
         throw error;
       }
     }
-    imported.add(key);
   }
-
-  await ref.set({
-    lastAttemptAt:
-      input.lastAttemptAt ??
-      (typeof meta.lastAttemptAt === "string" ? meta.lastAttemptAt : now.toISOString()),
-    importedLabels: [...imported],
-    reviewLabels: [...review],
-  });
 
   return { added, skippedDuplicate };
 }
