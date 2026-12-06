@@ -182,7 +182,7 @@ export async function addThemeOption(
   return { id, label };
 }
 
-export async function removeThemeOption(db: Firestore, optionId: string): Promise<void> {
+export async function removeThemeOption(db: Firestore, optionId: string): Promise<string> {
   const id = optionId.trim();
   if (!id) {
     throw new ThemePollError("Missing theme", 400);
@@ -193,4 +193,7 @@ export async function removeThemeOption(db: Firestore, optionId: string): Promis
     throw new ThemePollError("That theme is not on the poll", 404);
   }
   await ref.delete();
+  const data = snap.data() as Record<string, unknown> | undefined;
+  const label = typeof data?.label === "string" ? normalizeThemeLabel(data.label) : "";
+  return label;
 }

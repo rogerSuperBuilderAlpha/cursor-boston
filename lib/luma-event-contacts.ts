@@ -12,6 +12,37 @@ import type { Firestore } from "firebase-admin/firestore";
 import { FieldValue } from "firebase-admin/firestore";
 
 const COLLECTION = "eventContacts";
+const WEBHOOK_SOURCE = "luma-webhook";
+
+/**
+ * Events that count as attendance. A Luma webhook RSVP counts only after
+ * check-in. Older CSV imports count, because that list is people who came.
+ * Docs with names and no per-event records keep the name count.
+ */
+export function attendedEventCount(data: Record<string, unknown>): number {
+  const events = Array.isArray(data.events) ? data.events : [];
+  if (events.length === 0) {
+    const names = Array.isArray(data.eventNames) ? data.eventNames : [];
+    return names.filter((name) => typeof name === "string" && name.trim()).length;
+  }
+  const attended = new Set<string>();
+  for (const event of events) {
+    if (!event || typeof event !== "object") continue;
+    const record = event as Record<string, unknown>;
+    const name = typeof record.eventName === "string" ? record.eventName.trim() : "";
+    if (!name) continue;
+    const fromWebhook = record.csvFile === WEBHOOK_SOURCE;
+    if (record.checkedIn === true || !fromWebhook) attended.add(name);
+  }
+  return attended.size;
+}
+
+/** Three or more names, but fewer than three that count as attendance. */
+export function isRsvpOnlyRegular(data: Record<string, unknown>): boolean {
+  const names = Array.isArray(data.eventNames) ? data.eventNames : [];
+  const named = names.filter((name) => typeof name === "string" && name.trim()).length;
+  return named >= 3 && attendedEventCount(data) < 3;
+}
 
 export interface LumaGuestContact {
   email: string;

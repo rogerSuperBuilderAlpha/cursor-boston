@@ -34,6 +34,8 @@ const customJestConfig = {
   // Emulator-backed; run via `npm run test:rules` (see CI).
   testPathIgnorePatterns: [
     '<rootDir>/__tests__/config/firebase/firestore.rules.test.ts',
+    '<rootDir>/__tests__/config/firebase/storage.rules.test.ts',
+    '<rootDir>/__tests__/config/firebase/database.rules.test.ts',
     '<rootDir>/e2e/',
     // Shared fixtures under __tests__/_helpers/ (not standalone suites).
     '<rootDir>/__tests__/_helpers/game-mutation-db.ts',

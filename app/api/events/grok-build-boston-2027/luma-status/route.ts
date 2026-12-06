@@ -22,7 +22,7 @@ async function handleGet(request: NextRequest) {
     return NextResponse.json({ signedIn: false, onLumaList: false });
   }
   const email = (user.email || "").trim().toLowerCase();
-  if (!email) {
+  if (!email || user.emailVerified !== true) {
     return NextResponse.json({ signedIn: true, onLumaList: false });
   }
   const db = getAdminDb();
