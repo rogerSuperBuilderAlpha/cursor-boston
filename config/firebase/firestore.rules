@@ -604,5 +604,17 @@ service cloud.firestore {
     match /accountDeletions/{uid} {
       allow read, write: if false;
     }
+
+    // Grok Build Boston 2027 theme poll. Clients use the API; the Admin SDK
+    // writes votes, theme options, and the Luma sync cursor.
+    match /grokBuildBoston2027Votes/{voteId} {
+      allow read, write: if false;
+    }
+    match /grokBuildBoston2027Themes/{themeId} {
+      allow read, write: if false;
+    }
+    match /grokBuildBoston2027Meta/{docId} {
+      allow read, write: if false;
+    }
   }
 }
