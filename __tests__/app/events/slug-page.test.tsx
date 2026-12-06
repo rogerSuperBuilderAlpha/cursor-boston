@@ -68,6 +68,8 @@ jest.mock("@/lib/pydata-2026", () => ({
 jest.mock("@/lib/luma-event", () => ({
   getLumaCheckoutEventId: jest.fn(() => "luma-id"),
   getLumaCheckoutHref: jest.fn(() => "https://lu.ma/checkout"),
+  publicEventImageUrl: (image: string) =>
+    image.startsWith("http") ? image : `https://cursorboston.com${image}`,
 }));
 
 jest.mock("@/components/events/CoworkingSlots", () => ({

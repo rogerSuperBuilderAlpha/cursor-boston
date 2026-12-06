@@ -13,14 +13,15 @@ import { usePathname } from "next/navigation";
 import { DiscordIcon } from "@/components/icons";
 import { Modal } from "@/components/ui/Modal";
 import {
-  SUMMER_COHORT_LOCALSTORAGE_KEY,
-  SUMMER_COHORT_OPEN_EVENT,
-} from "@/lib/summer-cohort";
+  GROK_BUILD_BOSTON_2027_EVENT_PATH,
+  GROK_BUILD_BOSTON_2027_LUMA_URL,
+  GROK_BUILD_BOSTON_2027_MODAL_STORAGE_KEY,
+} from "@/lib/grok-build-boston-2027";
+import { SUMMER_COHORT_OPEN_EVENT } from "@/lib/summer-cohort";
 
-const EVENT_SLUG = "cursor-boston-hult-summer-hackathon-2026";
-const EVENT_HREF = `/events/${EVENT_SLUG}`;
-const LUMA_URL = "https://luma.com/s5wuujzl";
-const WHEN_LABEL = "Monday, August 24";
+const EVENT_HREF = GROK_BUILD_BOSTON_2027_EVENT_PATH;
+const LUMA_URL = GROK_BUILD_BOSTON_2027_LUMA_URL;
+const WHEN_LABEL = "Wednesday, January 27";
 const TIME_LABEL = "1:00 – 5:00 PM ET";
 
 function todayKey(): string {
@@ -43,17 +44,18 @@ export default function SummerCohortModal() {
   useEffect(() => {
     let lastShown: string | null = null;
     try {
-      lastShown = localStorage.getItem(SUMMER_COHORT_LOCALSTORAGE_KEY);
+      lastShown = localStorage.getItem(GROK_BUILD_BOSTON_2027_MODAL_STORAGE_KEY);
     } catch {
       return;
     }
-    if (lastShown === todayKey()) return;
     if (
       pathname &&
       SUPPRESS_AUTO_OPEN_PREFIXES.some((p) => pathname.startsWith(p))
     ) {
-      return;
+      const frame = requestAnimationFrame(() => setIsOpen(false));
+      return () => cancelAnimationFrame(frame);
     }
+    if (lastShown === todayKey()) return;
     // Defer so auto-open is not a synchronous setState in the effect body
     // (react-hooks/set-state-in-effect). localStorage cannot seed useState
     // without a client-only pass.
@@ -69,7 +71,7 @@ export default function SummerCohortModal() {
 
   const handleClose = useCallback(() => {
     try {
-      localStorage.setItem(SUMMER_COHORT_LOCALSTORAGE_KEY, todayKey());
+      localStorage.setItem(GROK_BUILD_BOSTON_2027_MODAL_STORAGE_KEY, todayKey());
     } catch {
       /* ignore */
     }
@@ -81,8 +83,8 @@ export default function SummerCohortModal() {
       isOpen={isOpen}
       onClose={handleClose}
       size="md"
-      titleId="monday-event-title"
-      closeButtonLabel="Close Monday event announcement"
+      titleId="grok-build-event-title"
+      closeButtonLabel="Close Grok Build announcement"
     >
       <div className="text-center">
         <div className="w-16 h-16 bg-emerald-500/15 rounded-full flex items-center justify-center mx-auto mb-4">
@@ -107,28 +109,25 @@ export default function SummerCohortModal() {
         </div>
 
         <p className="text-xs uppercase tracking-wider text-emerald-400 font-semibold mb-2">
-          This Monday
+          January 27
         </p>
-        <h2 id="monday-event-title" className="text-2xl font-bold text-white mb-3">
-          Cursor Boston × Hult Summer Hackathon
+        <h2 id="grok-build-event-title" className="text-2xl font-bold text-white mb-3">
+          Grok Build Boston
         </h2>
         <p className="text-neutral-400 mb-5">
-          Close out summer in person at{" "}
-          <span className="text-neutral-200 font-medium">
-            Hult International Business School
-          </span>
-          . Pizza, an afternoon of building, presentations, and a conversation
-          with Shiv Jethi from the Cursor team. Free and open to the whole
-          community.
+          An open afternoon at{" "}
+          <span className="text-neutral-200 font-medium">CambridgeSide</span>.
+          Bring a laptop, lunch is included, and the room picks the theme.
+          Suggest one when you register, then vote on the event page.
         </p>
 
         <div className="mb-6 px-4 py-3 rounded-lg border border-emerald-500/30 bg-emerald-500/10">
           <span className="block text-xs uppercase tracking-wide text-emerald-300 font-semibold">
-            Sign up for Monday
+            Sign up
           </span>
           <span className="block text-lg font-bold text-white">{WHEN_LABEL}</span>
           <span className="block text-sm text-neutral-300 mt-1">
-            {TIME_LABEL} · 1 Education St, Cambridge
+            {TIME_LABEL} · CambridgeSide
           </span>
         </div>
 
@@ -156,7 +155,7 @@ export default function SummerCohortModal() {
           </svg>
         </a>
         <p className="mt-3 text-xs text-neutral-400">
-          Luma will ask for your GitHub profile.{" "}
+          Luma will ask what the theme should be.{" "}
           <Link
             href={EVENT_HREF}
             onClick={handleClose}

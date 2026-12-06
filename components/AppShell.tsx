@@ -55,7 +55,7 @@ import Avatar from "@/components/Avatar";
 import Footer from "@/components/Footer";
 import { SportsHackConfirmAttendanceModal } from "@/components/hackathons/SportsHackConfirmAttendanceModal";
 import { ThemeToggle } from "@/components/ThemeToggle";
-import { SUMMER_COHORT_OPEN_EVENT } from "@/lib/summer-cohort";
+import { GROK_BUILD_BOSTON_2027_EVENT_PATH } from "@/lib/grok-build-boston-2027";
 
 const STORAGE_KEY = "cursor-boston-sidebar-collapsed";
 const SITE_NAV_ID = "site-navigation";
@@ -91,9 +91,20 @@ interface NavGroup {
  */
 const NAV_GROUPS: NavGroup[] = [
   {
+    label: "Next event",
+    items: [
+      {
+        href: GROK_BUILD_BOSTON_2027_EVENT_PATH,
+        label: "Grok Build · Jan 27",
+        icon: Calendar,
+        highlight: true,
+      },
+    ],
+  },
+  {
     label: "Summer Cohort",
     items: [
-      { href: "/summer-cohort", label: "Summer Cohort", icon: Sun, highlight: true },
+      { href: "/summer-cohort", label: "Summer Cohort", icon: Sun },
     ],
   },
   {
@@ -364,11 +375,6 @@ export default function AppShell({ children }: { children: ReactNode }) {
                           href={item.href}
                           onClick={() => {
                             setMobileOpen(false);
-                            if (item.highlight) {
-                              window.dispatchEvent(
-                                new CustomEvent(SUMMER_COHORT_OPEN_EVENT)
-                              );
-                            }
                           }}
                           className={navLinkClass(pathname, item.href, false, item.highlight)}
                         >
@@ -438,11 +444,6 @@ export default function AppShell({ children }: { children: ReactNode }) {
                           title={navItemName(item)}
                           onClick={() => {
                             setMobileOpen(false);
-                            if (item.highlight) {
-                              window.dispatchEvent(
-                                new CustomEvent(SUMMER_COHORT_OPEN_EVENT)
-                              );
-                            }
                           }}
                           className={navLinkClass(pathname, item.href, true, item.highlight)}
                         >

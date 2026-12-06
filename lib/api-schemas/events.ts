@@ -68,21 +68,21 @@ const EligibilityResponse = z
     eligible: z.boolean(),
     reason: z.string().optional(),
   })
-  .passthrough();
+  .loose();
 
 const SlotsResponse = z.object({
   success: z.literal(true),
   eventId: z.string(),
-  sessions: z.array(z.object({}).passthrough()),
+  sessions: z.array(z.object({}).loose()),
 });
 
 const CoworkingRegisterResponse = z
   .object({
     success: z.literal(true),
     message: z.string(),
-    registration: z.object({}).passthrough().optional(),
+    registration: z.object({}).loose().optional(),
   })
-  .passthrough();
+  .loose();
 
 const CoworkingDeleteResponse = z.object({
   success: z.literal(true),
@@ -124,9 +124,9 @@ const PydataAccessResponse = z.object({
 const PydataRegistrationGetResponse = z
   .object({
     registered: z.boolean(),
-    registration: z.object({}).passthrough().nullable(),
+    registration: z.object({}).loose().nullable(),
   })
-  .passthrough();
+  .loose();
 
 const PydataRegistrationPostResponse = z.object({
   ok: z.literal(true),
@@ -140,9 +140,45 @@ const PydataAdminListResponse = z
     capacity: z.number().int().nonnegative(),
     inCapCount: z.number().int().nonnegative(),
     waitlistCount: z.number().int().nonnegative(),
-    registrations: z.array(z.object({}).passthrough()),
+    registrations: z.array(z.object({}).loose()),
   })
-  .passthrough();
+  .loose();
+
+const GrokBuildTheme = z.object({
+  id: z.string(),
+  label: z.string(),
+  votes: z.number().int().nonnegative(),
+});
+
+const GrokBuildThemePollResponse = z.object({
+  themes: z.array(GrokBuildTheme),
+  myVote: z.string().nullable(),
+  closed: z.boolean(),
+  closesAt: z.string(),
+  signedIn: z.boolean(),
+  isAdmin: z.boolean(),
+});
+
+const GrokBuildThemeVoteBody = z.object({
+  optionId: z.string().trim().min(1).max(128),
+});
+
+const GrokBuildThemeAddBody = z.object({
+  label: z.string().trim().min(1).max(80),
+});
+
+const GrokBuildThemeCreated = z.object({
+  id: z.string(),
+  label: z.string(),
+});
+
+const GrokBuildThemeOptionParams = z.object({
+  optionId: z.string().trim().min(1).max(128),
+});
+
+const GrokBuildThemeRemoved = z.object({
+  ok: z.literal(true),
+});
 
 // ──────────────────── Contract router ────────────────────
 
@@ -290,6 +326,23 @@ export const eventsContract = c.router(
       responses: { 200: PydataCapacityResponse, 500: ApiErrorSchema },
       metadata: { errorCodes: ["SERVER_ERROR"] as const },
     },
+    grokBuildLumaStatus: {
+      method: "GET",
+      path: "/api/events/grok-build-boston-2027/luma-status",
+      summary: "Whether the current user is on the Grok Build Boston Luma guest list",
+      responses: { 200: PydataLumaStatusResponse, 500: ApiErrorSchema },
+      metadata: { errorCodes: ["SERVER_ERROR"] as const },
+    },
+    grokBuildDoorList: {
+      method: "GET",
+      path: "/api/events/grok-build-boston-2027/door",
+      summary: "Admin: Grok Build Boston guest list with check-in status",
+      responses: {
+        200: z.object({ guests: z.array(z.object({}).loose()) }).loose(),
+        ...adminErrors,
+      },
+      metadata: { errorCodes: ["UNAUTHORIZED", "FORBIDDEN", "SERVER_ERROR"] as const },
+    },
     pydataLumaStatus: {
       method: "GET",
       path: "/api/events/pydata-2026/luma-status",
@@ -328,6 +381,83 @@ export const eventsContract = c.router(
         errorCodes: [
           "UNAUTHORIZED",
           "VALIDATION_ERROR",
+          "SERVER_ERROR",
+        ] as const,
+      },
+    },
+    grokBuildThemePollGet: {
+      method: "GET",
+      path: "/api/events/grok-build-boston-2027/theme-poll",
+      summary: "Public Grok Build Boston theme poll, with the caller's vote when signed in",
+      responses: {
+        200: GrokBuildThemePollResponse,
+        429: RateLimitedErrorSchema,
+        500: ApiErrorSchema,
+      },
+      metadata: { errorCodes: ["RATE_LIMITED", "SERVER_ERROR"] as const },
+    },
+    grokBuildThemePollVote: {
+      method: "POST",
+      path: "/api/events/grok-build-boston-2027/theme-poll",
+      summary: "Cast or change the signed-in user's theme vote",
+      body: GrokBuildThemeVoteBody,
+      responses: {
+        200: GrokBuildThemePollResponse,
+        ...writeErrors,
+        403: ApiErrorSchema.openapi({ description: "Voting is closed" }),
+        404: ApiErrorSchema.openapi({ description: "Theme is not on the poll" }),
+      },
+      metadata: {
+        errorCodes: [
+          "UNAUTHORIZED",
+          "VALIDATION_ERROR",
+          "FORBIDDEN",
+          "NOT_FOUND",
+          "RATE_LIMITED",
+          "SERVER_ERROR",
+        ] as const,
+      },
+    },
+    grokBuildThemePollAdd: {
+      method: "POST",
+      path: "/api/events/grok-build-boston-2027/theme-poll/options",
+      summary: "Admin: add a theme suggestion to the Grok Build Boston poll",
+      body: GrokBuildThemeAddBody,
+      responses: {
+        201: GrokBuildThemeCreated,
+        ...adminErrors,
+        400: ApiErrorSchema,
+        409: ApiErrorSchema.openapi({ description: "Theme already exists" }),
+        429: RateLimitedErrorSchema,
+      },
+      metadata: {
+        errorCodes: [
+          "UNAUTHORIZED",
+          "FORBIDDEN",
+          "VALIDATION_ERROR",
+          "CONFLICT",
+          "RATE_LIMITED",
+          "SERVER_ERROR",
+        ] as const,
+      },
+    },
+    grokBuildThemePollRemove: {
+      method: "DELETE",
+      path: "/api/events/grok-build-boston-2027/theme-poll/options/:optionId",
+      pathParams: GrokBuildThemeOptionParams,
+      summary: "Admin: remove a theme from the Grok Build Boston poll",
+      responses: {
+        200: GrokBuildThemeRemoved,
+        ...adminErrors,
+        404: ApiErrorSchema,
+        429: RateLimitedErrorSchema,
+      },
+      metadata: {
+        errorCodes: [
+          "UNAUTHORIZED",
+          "FORBIDDEN",
+          "NOT_FOUND",
+          "RATE_LIMITED",
           "SERVER_ERROR",
         ] as const,
       },

@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
-const COHORT_MODAL_STORAGE_KEY = "cursor-boston-summer-cohort-modal-shown-date";
+const COHORT_MODAL_STORAGE_KEY =
+  "cursor-boston-grok-build-2027-01-27-modal-shown-date";
 const VISUAL_DIFF_TOLERANCE = 0.1;
 
 async function prepareTheme(page: Page, theme: "light" | "dark") {
@@ -181,6 +182,7 @@ test.describe("dark mode visual regression", () => {
     await expect(page).toHaveScreenshot("home-light.png", {
       animations: "disabled",
       maxDiffPixelRatio: VISUAL_DIFF_TOLERANCE,
+      mask: [page.locator("iframe")],
     });
   });
 
@@ -192,6 +194,7 @@ test.describe("dark mode visual regression", () => {
     await expect(page).toHaveScreenshot("home-dark.png", {
       animations: "disabled",
       maxDiffPixelRatio: VISUAL_DIFF_TOLERANCE,
+      mask: [page.locator("iframe")],
     });
   });
 

@@ -18,7 +18,7 @@ import { ApiErrorSchema } from "./common";
 
 const c = initContract();
 
-const PassthroughOk = z.object({}).passthrough();
+const PassthroughOk = z.object({}).loose();
 
 const CleanupQuery = z.object({
   batchSize: z.string().regex(/^\d+$/).optional(),
@@ -93,6 +93,21 @@ export const internalContract = c.router(
       path: "/api/internal/snapshots/rebuild",
       summary: "Cron: rebuild analytics + members snapshots (POST form)",
       query: SnapshotsRebuildQuery,
+      body: z.object({}).optional(),
+      responses: { 200: PassthroughOk, ...cronErrors },
+      metadata: { errorCodes: ["UNAUTHORIZED", "SERVER_ERROR"] as const },
+    },
+    grokBuildThemeSyncGet: {
+      method: "GET",
+      path: "/api/internal/grok-build/theme-sync",
+      summary: "Cron: import new Grok Build Boston theme suggestions from Luma",
+      responses: { 200: PassthroughOk, ...cronErrors },
+      metadata: { errorCodes: ["UNAUTHORIZED", "SERVER_ERROR"] as const },
+    },
+    grokBuildThemeSyncPost: {
+      method: "POST",
+      path: "/api/internal/grok-build/theme-sync",
+      summary: "Cron: import new Grok Build Boston theme suggestions from Luma (POST form)",
       body: z.object({}).optional(),
       responses: { 200: PassthroughOk, ...cronErrors },
       metadata: { errorCodes: ["UNAUTHORIZED", "SERVER_ERROR"] as const },

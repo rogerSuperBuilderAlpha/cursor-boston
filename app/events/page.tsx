@@ -12,6 +12,7 @@ import { EventsBrowse } from "@/components/events/EventsBrowse";
 import { PydataLockedBanner } from "@/components/events/PydataLockedBanner";
 import { HuntSourceComment } from "@/components/hunt/HuntSourceComment";
 import { todayYmdInListingTz } from "@/lib/events-calendar-buckets";
+import { publicEventImageUrl } from "@/lib/luma-event";
 import { EventsData } from "@/types/events";
 
 export const dynamic = "force-dynamic";
@@ -58,7 +59,7 @@ function generateEventsJsonLd() {
       name: "Cursor Boston",
       url: "https://cursorboston.com",
     },
-    image: `https://cursorboston.com${event.image}`,
+    image: publicEventImageUrl(event.image),
     url: `https://cursorboston.com/events/${event.slug}`,
   }));
   return events;

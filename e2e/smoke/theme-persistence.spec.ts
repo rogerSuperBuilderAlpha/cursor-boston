@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
 const SUMMER_COHORT_MODAL_STORAGE_KEY =
-  'cursor-boston-summer-cohort-modal-shown-date';
+  'cursor-boston-grok-build-2027-01-27-modal-shown-date';
 
 function todayKey(): string {
   return new Date().toISOString().slice(0, 10);

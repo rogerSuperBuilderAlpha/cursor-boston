@@ -6,19 +6,19 @@
  */
 
 /**
- * Notify-admin-area API contracts. Pure email-relay endpoints used by
- * public submission forms (CFP, talks, event requests). The author docs
- * are written by the client; these endpoints just forward to admin.
+ * Notify-admin-area API contracts. Email-relay endpoints used after an
+ * authenticated CFP, talk, or event-request write. The caller must send
+ * a Firebase ID token, and `userId` must be that user.
  */
 
 import { initContract } from "@ts-rest/core";
 import { z } from "zod";
 
-import { ApiErrorSchema } from "./common";
+import { ApiErrorSchema, RateLimitedErrorSchema, REQUIRES_AUTH } from "./common";
 
 const c = initContract();
 
-const PassthroughOk = z.object({}).passthrough();
+const PassthroughOk = z.object({}).loose();
 
 const CfpBody = z
   .object({
@@ -29,9 +29,9 @@ const CfpBody = z
     advisor: z.string().optional(),
     thesisTitle: z.string().min(1),
     abstract: z.string().optional(),
-    userId: z.string().optional(),
+    userId: z.string().min(1),
   })
-  .passthrough()
+  .loose()
   .openapi("NotifyAdminCfpBody");
 
 const EventBody = z
@@ -47,8 +47,9 @@ const EventBody = z
     venue: z.string().optional(),
     additionalInfo: z.string().optional(),
     requestId: z.string().optional(),
+    userId: z.string().min(1),
   })
-  .passthrough()
+  .loose()
   .openapi("NotifyAdminEventBody");
 
 const TalkBody = z
@@ -65,12 +66,16 @@ const TalkBody = z
     twitter: z.string().optional(),
     previousTalks: z.string().optional(),
     submissionId: z.string().optional(),
+    userId: z.string().min(1),
   })
-  .passthrough()
+  .loose()
   .openapi("NotifyAdminTalkBody");
 
 const writeErrors = {
   400: ApiErrorSchema,
+  401: ApiErrorSchema,
+  403: ApiErrorSchema,
+  429: RateLimitedErrorSchema,
   500: ApiErrorSchema,
 } as const;
 
@@ -82,7 +87,10 @@ export const notifyAdminContract = c.router(
       summary: "Email admin about a new CFP submission",
       body: CfpBody,
       responses: { 200: PassthroughOk, ...writeErrors },
-      metadata: { errorCodes: ["VALIDATION_ERROR", "SERVER_ERROR"] as const },
+      metadata: {
+        security: REQUIRES_AUTH,
+        errorCodes: ["VALIDATION_ERROR", "UNAUTHORIZED", "FORBIDDEN", "RATE_LIMITED", "SERVER_ERROR"] as const,
+      },
     },
     event: {
       method: "POST",
@@ -90,7 +98,10 @@ export const notifyAdminContract = c.router(
       summary: "Email admin about a new event request",
       body: EventBody,
       responses: { 200: PassthroughOk, ...writeErrors },
-      metadata: { errorCodes: ["VALIDATION_ERROR", "SERVER_ERROR"] as const },
+      metadata: {
+        security: REQUIRES_AUTH,
+        errorCodes: ["VALIDATION_ERROR", "UNAUTHORIZED", "FORBIDDEN", "RATE_LIMITED", "SERVER_ERROR"] as const,
+      },
     },
     talk: {
       method: "POST",
@@ -98,7 +109,10 @@ export const notifyAdminContract = c.router(
       summary: "Email admin about a new talk submission",
       body: TalkBody,
       responses: { 200: PassthroughOk, ...writeErrors },
-      metadata: { errorCodes: ["VALIDATION_ERROR", "SERVER_ERROR"] as const },
+      metadata: {
+        security: REQUIRES_AUTH,
+        errorCodes: ["VALIDATION_ERROR", "UNAUTHORIZED", "FORBIDDEN", "RATE_LIMITED", "SERVER_ERROR"] as const,
+      },
     },
   },
   { pathPrefix: "", strictStatusCodes: true }
