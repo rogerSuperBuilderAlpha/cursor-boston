@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
 const COHORT_MODAL_STORAGE_KEY =
-  'cursor-boston-summer-cohort-modal-shown-date';
+  'cursor-boston-grok-build-2027-01-27-modal-shown-date';
 
 async function suppressAutoDialogs(page: Page) {
   await page.addInitScript((key) => {
