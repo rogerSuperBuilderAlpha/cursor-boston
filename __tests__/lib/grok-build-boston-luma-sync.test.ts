@@ -44,7 +44,7 @@ function createFakeDb() {
               return { exists: store(name).has(id), id, data: () => data };
             },
             async set(data: Doc) {
-              store(name).set(id, data);
+              store(name).set(id, { ...(store(name).get(id) ?? {}), ...data });
             },
             async delete() {
               store(name).delete(id);
@@ -52,6 +52,22 @@ function createFakeDb() {
           };
         },
       };
+    },
+    async runTransaction(fn: (tx: {
+      get: (ref: { get: () => Promise<unknown> }) => Promise<unknown>;
+      set: (ref: { set: (data: Doc) => Promise<void> }, data: Doc) => void;
+    }) => Promise<unknown>) {
+      const writes: Array<Promise<void>> = [];
+      const result = await fn({
+        async get(ref) {
+          return ref.get();
+        },
+        set(ref, data) {
+          writes.push(ref.set(data));
+        },
+      });
+      await Promise.all(writes);
+      return result;
     },
   };
   return db as unknown as Firestore;

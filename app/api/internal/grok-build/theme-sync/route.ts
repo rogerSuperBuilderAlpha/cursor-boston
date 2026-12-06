@@ -12,6 +12,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getAdminDb } from "@/lib/firebase-admin";
 import { syncLumaThemeSuggestions } from "@/lib/grok-build-boston-luma-sync";
 import { logger } from "@/lib/logger";
+import { secretsEqual } from "@/lib/secret-compare";
 
 // @contracts: internalContract.grokBuildThemeSyncGet, internalContract.grokBuildThemeSyncPost (lib/api-schemas/internal.ts)
 
@@ -34,7 +35,7 @@ async function handle(request: NextRequest) {
     return NextResponse.json({ error: "CRON_SECRET missing" }, { status: 500 });
   }
   const provided = getCronSecret(request);
-  if (provided !== CRON_SECRET) {
+  if (!provided || !secretsEqual(provided, CRON_SECRET)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
   const db = getAdminDb();
