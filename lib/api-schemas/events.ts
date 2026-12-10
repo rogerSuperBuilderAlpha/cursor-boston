@@ -144,10 +144,19 @@ const PydataAdminListResponse = z
   })
   .loose();
 
+const GrokBuildThemeSubmission = z.object({
+  text: z.string(),
+  submittedAt: z.string(),
+});
+
 const GrokBuildTheme = z.object({
   id: z.string(),
   label: z.string(),
   votes: z.number().int().nonnegative(),
+  suggestionVotes: z.number().int().nonnegative(),
+  accountVotes: z.number().int().nonnegative(),
+  grouped: z.boolean(),
+  submissions: z.array(GrokBuildThemeSubmission),
 });
 
 const GrokBuildThemePollResponse = z.object({

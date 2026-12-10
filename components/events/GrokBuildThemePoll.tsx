@@ -16,10 +16,19 @@ import {
   GROK_BUILD_THEME_LABEL_MAX,
 } from "@/lib/grok-build-boston-2027";
 
+interface ThemeSubmission {
+  text: string;
+  submittedAt: string;
+}
+
 interface ThemeOption {
   id: string;
   label: string;
   votes: number;
+  suggestionVotes: number;
+  accountVotes: number;
+  grouped: boolean;
+  submissions: ThemeSubmission[];
 }
 
 interface PollPayload {
@@ -33,6 +42,7 @@ interface PollPayload {
 }
 
 const POLL_PATH = "/api/events/grok-build-boston-2027/theme-poll";
+const PAGE_SIZE = 10;
 
 async function authHeader(): Promise<Record<string, string>> {
   const { auth } = await import("@/lib/firebase");
@@ -50,6 +60,7 @@ export function GrokBuildThemePoll() {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
   const [adding, setAdding] = useState(false);
+  const [page, setPage] = useState(0);
 
   const load = useCallback(async () => {
     const headers = await authHeader();
@@ -146,7 +157,13 @@ export function GrokBuildThemePoll() {
   }
 
   const themes = poll?.themes ?? [];
+  const pageCount = Math.max(1, Math.ceil(themes.length / PAGE_SIZE));
+  const safePage = Math.min(page, pageCount - 1);
+  const pageStart = safePage * PAGE_SIZE;
+  const visibleThemes = themes.slice(pageStart, pageStart + PAGE_SIZE);
   const topVotes = themes.reduce((max, theme) => Math.max(max, theme.votes), 0);
+  const voteIndex = themes.findIndex((theme) => theme.id === poll?.myVote);
+  const votePage = voteIndex >= 0 ? Math.floor(voteIndex / PAGE_SIZE) : -1;
   const loginHref = `/login?redirect=${encodeURIComponent(GROK_BUILD_BOSTON_2027_EVENT_PATH)}`;
 
   return (
@@ -154,9 +171,9 @@ export function GrokBuildThemePoll() {
       <div className="max-w-3xl mx-auto">
         <h2 className="text-2xl md:text-3xl font-bold text-foreground mb-3">Theme poll</h2>
         <p className="text-neutral-600 dark:text-neutral-300 mb-6 leading-relaxed">
-          Register on Luma and answer what the theme should be. Those ideas land here as they
-          come in. The leading idea is the group activity. Voting closes at 1:00 PM ET on
-          January 27.
+          Suggestions that name an idea are grouped here. Each one counts as a vote for
+          that idea, and a signed-in vote adds one more. The leading idea is the group
+          activity. Voting closes at 1:00 PM ET on January 27.
         </p>
 
         {loadError ? (
@@ -187,7 +204,7 @@ export function GrokBuildThemePoll() {
 
         {themes.length > 0 ? (
           <ul className="flex flex-col gap-3">
-            {themes.map((theme) => {
+            {visibleThemes.map((theme) => {
               const mine = poll?.myVote === theme.id;
               const leading = topVotes > 0 && theme.votes === topVotes;
               return (
@@ -206,8 +223,24 @@ export function GrokBuildThemePoll() {
                     </p>
                     <p className="text-sm text-neutral-500">
                       {theme.votes} {theme.votes === 1 ? "vote" : "votes"}
+                      {theme.grouped
+                        ? ` · ${theme.suggestionVotes} from suggestions, ${theme.accountVotes} from people here`
+                        : ""}
                       {mine ? " · Your vote" : ""}
                     </p>
+                    {theme.grouped && theme.submissions.length > 0 ? (
+                      <details className="mt-2">
+                        <summary className="cursor-pointer text-sm font-medium text-emerald-700 dark:text-emerald-400">
+                          {theme.submissions.length}{" "}
+                          {theme.submissions.length === 1 ? "suggestion" : "suggestions"}
+                        </summary>
+                        <ul className="mt-2 space-y-1 text-sm text-neutral-600 dark:text-neutral-300">
+                          {theme.submissions.map((submission, index) => (
+                            <li key={`${submission.submittedAt}-${index}`}>{submission.text}</li>
+                          ))}
+                        </ul>
+                      </details>
+                    ) : null}
                   </div>
                   <div className="flex items-center gap-2">
                     {poll?.isAdmin ? (
@@ -233,6 +266,51 @@ export function GrokBuildThemePoll() {
               );
             })}
           </ul>
+        ) : null}
+
+        {pageCount > 1 ? (
+          <nav
+            className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
+            aria-label="Theme pages"
+          >
+            <p className="text-sm text-neutral-500">
+              {pageStart + 1}–{Math.min(pageStart + PAGE_SIZE, themes.length)} of {themes.length}
+              {votePage >= 0 && votePage !== safePage ? (
+                <>
+                  {" "}
+                  ·{" "}
+                  <button
+                    type="button"
+                    onClick={() => setPage(votePage)}
+                    className="font-semibold text-emerald-700 hover:underline dark:text-emerald-400"
+                  >
+                    Your vote is on page {votePage + 1}
+                  </button>
+                </>
+              ) : null}
+            </p>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setPage(safePage - 1)}
+                disabled={safePage === 0}
+                className="rounded-lg border border-neutral-300 px-3 py-2 text-sm font-semibold text-foreground disabled:opacity-40 dark:border-neutral-700"
+              >
+                Previous
+              </button>
+              <span className="text-sm text-neutral-500">
+                Page {safePage + 1} of {pageCount}
+              </span>
+              <button
+                type="button"
+                onClick={() => setPage(safePage + 1)}
+                disabled={safePage >= pageCount - 1}
+                className="rounded-lg border border-neutral-300 px-3 py-2 text-sm font-semibold text-foreground disabled:opacity-40 dark:border-neutral-700"
+              >
+                Next
+              </button>
+            </div>
+          </nav>
         ) : null}
 
         {poll?.closed ? (

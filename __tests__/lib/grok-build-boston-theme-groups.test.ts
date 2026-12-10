@@ -1,0 +1,29 @@
+/**
+ * SPDX-License-Identifier: GPL-3.0-only
+ * Copyright (C) 2026 Cursor Boston
+ * This file is part of Cursor Boston, licensed under GPL-3.0.
+ * See LICENSE file for details.
+ */
+
+import { THEME_GROUPS, themeTypeFor } from "@/lib/grok-build-boston-theme-groups";
+
+describe("Grok Build theme types", () => {
+  it("puts a real suggestion into one of the ideas and drops gibberish", () => {
+    expect(themeTypeFor("Building Healthcare Data Agents")).toBe("Health and science");
+    expect(themeTypeFor("Building AI agents for finance and trading with Grok")).toBe("Work and money");
+    expect(themeTypeFor("Grok agents for Boston civic life")).toBe("Boston");
+    expect(themeTypeFor("Swarm of Agents")).toBe("Agents");
+    expect(themeTypeFor("Cybersecurity")).toBe("Security");
+    expect(themeTypeFor("Rockets")).toBe("Space and robots");
+    expect(themeTypeFor("Holidays")).toBe("A seasonal theme");
+    expect(themeTypeFor("Gaming")).toBe("Games and play");
+    expect(themeTypeFor("Useful superintelligence")).toBe("Agents");
+    expect(themeTypeFor("social engendering")).toBe("Security");
+    for (const sample of ["Ducks", ".", "I’m not sure", "Idk", "kitties", "Put socks on and olive oil in the floor"]) {
+      expect(themeTypeFor(sample)).toBeNull();
+    }
+    for (const name of THEME_GROUPS) {
+      expect(name).not.toBe("No fixed theme");
+    }
+  });
+});

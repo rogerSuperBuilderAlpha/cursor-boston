@@ -109,6 +109,25 @@ describe("Luma theme suggestion sync", () => {
     expect(themeLabelsFromGuest(guest("Bridges", "declined")).labels).toEqual([]);
   });
 
+  it("puts a long answer on the poll as its own row", async () => {
+    const db = createFakeDb();
+    const essay = "x".repeat(120);
+    const fetchImpl = jest.fn(async () =>
+      jsonResponse({ entries: [guest(essay)], has_more: false })
+    );
+    const result = await syncLumaThemeSuggestions(db, {
+      apiKey: "test-key",
+      now,
+      force: true,
+      fetchImpl,
+    });
+    expect(result.added).toEqual([essay]);
+    const poll = await getThemePoll(db, null);
+    expect(poll.themes.map((theme) => theme.label)).toEqual([essay]);
+    expect(poll.themes[0]?.grouped).toBe(false);
+    expect(poll.themes[0]?.suggestionVotes).toBe(1);
+  });
+
   it("adds a new suggestion and does not add it again", async () => {
     const db = createFakeDb();
     const fetchImpl = jest.fn(async () =>
