@@ -9,7 +9,12 @@
  */
 
 import type { Firestore } from "firebase-admin/firestore";
-import { ThemePollError, addThemeOption, normalizeThemeLabel } from "@/lib/grok-build-boston-theme-poll";
+import {
+  THEME_SUGGESTION_MAX,
+  ThemePollError,
+  addUngroupedSuggestion,
+  normalizeThemeLabel,
+} from "@/lib/grok-build-boston-theme-poll";
 import {
   GROK_BUILD_BOSTON_2027_EMBED_ID,
   GROK_BUILD_THEME_LABEL_MAX,
@@ -21,7 +26,7 @@ const THEME_QUESTION_LABEL = "what should be the theme?";
 const SYNC_COLLECTION = "grokBuildBoston2027Meta";
 const SYNC_DOC = "lumaSync";
 const DEFAULT_COOLDOWN_MS = 10 * 60 * 1000;
-const MAX_PAGES = 10;
+const MAX_PAGES = 100;
 const PAGE_SIZE = 50;
 
 const SKIPPED_STATUSES = new Set(["declined", "invited"]);
@@ -48,7 +53,7 @@ function answerText(value: unknown): string | null {
   return null;
 }
 
-const REVIEW_LABEL_MAX = 30;
+const REVIEW_LABEL_MAX = 100;
 const REVIEW_TEXT_MAX = 400;
 
 /** Lines from one guest's theme answer that fit on the poll. */
@@ -74,7 +79,7 @@ export function themeLabelsFromGuest(guest: {
       const normalized = normalizeThemeLabel(line);
       if (!normalized) continue;
       if (normalized.length > GROK_BUILD_THEME_LABEL_MAX) {
-        tooLongTexts.push(normalized.slice(0, REVIEW_TEXT_MAX));
+        tooLongTexts.push(normalized.slice(0, THEME_SUGGESTION_MAX));
         continue;
       }
       labels.push(normalized);
@@ -198,7 +203,11 @@ async function claimThemeLabels(
     }
     const claimed: string[] = [];
     let skippedDuplicate = 0;
-    for (const label of input.labels) {
+    const incoming = [
+      ...input.labels,
+      ...input.tooLongTexts.map((text) => normalizeThemeLabel(text).slice(0, THEME_SUGGESTION_MAX)),
+    ].filter(Boolean);
+    for (const label of incoming) {
       const key = label.toLowerCase();
       if (imported.has(key)) {
         skippedDuplicate += 1;
@@ -253,7 +262,7 @@ export async function recordThemeLabels(
   let skippedDuplicate = claimed.skippedDuplicate;
   for (const label of claimed.claimed) {
     try {
-      await addThemeOption(db, { label, adminUid: "luma", now });
+      await addUngroupedSuggestion(db, { text: label, adminUid: "luma", now });
       added.push(label);
     } catch (error) {
       if (error instanceof ThemePollError && (error.status === 409 || error.status === 400)) {
