@@ -77,6 +77,19 @@ function createFakeDb() {
         },
       };
     },
+    async runTransaction(fn: (tx: {
+      get: (ref: { get: () => Promise<unknown> }) => Promise<unknown>;
+      set: (ref: { set: (data: Doc) => Promise<void> }, data: Doc) => Promise<void>;
+    }) => Promise<unknown>) {
+      return fn({
+        async get(ref) {
+          return ref.get();
+        },
+        async set(ref, data) {
+          await ref.set(data);
+        },
+      });
+    },
   } as unknown as Firestore;
 }
 
@@ -144,7 +157,8 @@ describe("Grok Build Boston theme poll routes", () => {
     expect(voted.status).toBe(200);
     const body = await voted.json();
     expect(body.myVote).toBe(id);
-    expect(body.themes[0].votes).toBe(1);
+    expect(body.themes[0].votes).toBe(2);
+    expect(body.themes[0].accountVotes).toBe(1);
 
     mockGetVerifiedUser.mockResolvedValue({ uid: "admin", isAdmin: true });
     const removed = await DELETE(

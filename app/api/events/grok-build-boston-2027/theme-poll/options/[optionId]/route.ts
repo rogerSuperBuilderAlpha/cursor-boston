@@ -58,8 +58,10 @@ export async function DELETE(request: NextRequest, context: RouteContext) {
       return NextResponse.json({ error: "Missing theme" }, { status: 400 });
     }
 
-    const removedLabel = await removeThemeOption(db, parsed.data.optionId);
-    await retainRemovedThemeLabel(db, removedLabel);
+    const removedLabels = await removeThemeOption(db, parsed.data.optionId);
+    for (const removedLabel of removedLabels) {
+      await retainRemovedThemeLabel(db, removedLabel);
+    }
     return NextResponse.json({ ok: true });
   } catch (error) {
     if (error instanceof ThemePollError) {
