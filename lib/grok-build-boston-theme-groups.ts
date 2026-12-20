@@ -39,6 +39,22 @@ const UNSURE = new Set([
   ".",
   "..",
   "/",
+  "rsi",
+  "unsure",
+  "pink",
+  "new adventure",
+  "show me the work",
+  "the theme should be pajamas",
+  "confrim withmilo",
+  "arithmatic..",
+  "arithmatic",
+  "2027",
+  "black and whie",
+  "black and white",
+  "signal vs. noise",
+  "signal vs noise",
+  "baked beans",
+  "norman conquest",
 ]);
 
 /**
@@ -52,6 +68,17 @@ export function themeTypeFor(raw: string): ThemeGroupName | null {
     return null;
   }
   if (
+    hasAny(text, ["getting around", "snow-day", "t delay", "bike route", "local life", "local problem", "gis"])
+  ) {
+    return "Boston";
+  }
+  if (hasAny(text, ["buy something", "budget"]) && hasAny(text, ["fashion", "style"])) {
+    return "Work and money";
+  }
+  if (hasAny(text, ["specialization", "academic town", "post-industrial"])) {
+    return "Learning and making";
+  }
+  if (
     hasAny(text, [
       "holiday",
       "christmas",
@@ -59,6 +86,7 @@ export function themeTypeFor(raw: string): ThemeGroupName | null {
       "winter",
       "valentine",
       "halloween",
+      "burning man",
       "snow",
       "pantone",
       "fashion",
@@ -103,6 +131,9 @@ export function themeTypeFor(raw: string): ThemeGroupName | null {
       "aixbio",
       "bci",
       "science",
+      "pharmacy",
+      "fatigue",
+      "humanitarian",
     ])
   ) {
     return "Health and science";
@@ -124,12 +155,27 @@ export function themeTypeFor(raw: string): ThemeGroupName | null {
   ) {
     return "Space and robots";
   }
-  if (hasAny(text, ["space", "rocket", "saturn", "kerbal", "star wars", "alien", "exploration summit"])) {
+  if (
+    hasAny(text, [
+      "space",
+      "rocket",
+      "saturn",
+      "kerbal",
+      "star wars",
+      "starship",
+      "spaceship",
+      "sputnik",
+      "meteor",
+      "mos eisley",
+      "alien",
+      "exploration summit",
+    ])
+  ) {
     return "Space and robots";
   }
   if (
     hasAny(text, ["boston", "civic", "transit", "transportation", "open data", "sidewalk", "housing", "rental", "residential"]) ||
-    (text.length <= 80 && hasAny(text, ["mbta", "311", "bluebike"]))
+    (text.length <= 80 && hasAny(text, ["mbta", "311", "bluebike", "parking"]))
   ) {
     return "Boston";
   }
@@ -150,6 +196,13 @@ export function themeTypeFor(raw: string): ThemeGroupName | null {
       "social media",
       "social software",
       "jersey",
+      "mario",
+      "nintendo",
+      "kart",
+      "cop or drop",
+      "party",
+      "social network",
+      "connecting people",
     ]) || text.includes("game")
   ) {
     return "Games and play";
@@ -187,6 +240,12 @@ export function themeTypeFor(raw: string): ThemeGroupName | null {
       "social intelligence",
       "entrepreneur",
       "niche",
+      "sales",
+      "revops",
+      "hiring",
+      "infra",
+      "moat",
+      "one person compan",
     ])
   ) {
     return "Work and money";
@@ -211,6 +270,9 @@ export function themeTypeFor(raw: string): ThemeGroupName | null {
       "superintelligence",
       "decision making",
       "systems focused",
+      "agi",
+      "orchestrat",
+      "control cursor",
     ])
   ) {
     return "Agents";
@@ -238,6 +300,19 @@ export function themeTypeFor(raw: string): ThemeGroupName | null {
       "interact with computer",
       "6 hour",
       "multiple different projects",
+      "weird",
+      "creativity",
+      "video",
+      "music",
+      "content creator",
+      "coding",
+      "applied ai",
+      "in teams",
+      "foundry",
+      "forged",
+      "transformer",
+      "y2k",
+      "built with ai",
     ])
   ) {
     return "Learning and making";
