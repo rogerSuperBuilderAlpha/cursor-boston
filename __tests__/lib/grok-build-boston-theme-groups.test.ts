@@ -19,7 +19,12 @@ describe("Grok Build theme types", () => {
     expect(themeTypeFor("Gaming")).toBe("Games and play");
     expect(themeTypeFor("Useful superintelligence")).toBe("Agents");
     expect(themeTypeFor("social engendering")).toBe("Security");
-    for (const sample of ["Ducks", ".", "I’m not sure", "Idk", "kitties", "Put socks on and olive oil in the floor"]) {
+    expect(themeTypeFor("Make It Weird")).toBe("Learning and making");
+    expect(themeTypeFor("I vote for a Starship theme")).toBe("Space and robots");
+    expect(themeTypeFor("mario kart nintendo 64")).toBe("Games and play");
+    expect(themeTypeFor("Getting around: T delays, bike routes, parking, or snow-day closures")).toBe("Boston");
+    expect(themeTypeFor("Pharmacy")).toBe("Health and science");
+    for (const sample of ["Ducks", ".", "I’m not sure", "Idk", "kitties", "Put socks on and olive oil in the floor", "Unsure", "Baked beans"]) {
       expect(themeTypeFor(sample)).toBeNull();
     }
     for (const name of THEME_GROUPS) {
