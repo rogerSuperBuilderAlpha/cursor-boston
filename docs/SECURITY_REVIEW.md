@@ -49,7 +49,7 @@ Accepted public surfaces:
 - The game map (`game_world_snapshots` and the other signed-in world reads) is the shared board.
 - Live session timer and queue stay world-readable and server-write-only. Session ids are Firestore auto-ids, and `/live/[sessionId]` is the audience screen for people who are not signed in.
 
-The Firestore deploy workflow has been failing since May 2026 because the deploy service account lacks `roles/serviceusage.serviceUsageConsumer` on the `cursor-boston` project. That role is granted in GCP, not in this repo. This pass did not deploy.
+The Firestore deploy workflow needs `FIREBASE_SERVICE_ACCOUNT_JSON`. May 2026 failures were a missing `roles/serviceusage.serviceUsageConsumer` grant. December 2026 failures (#1788, #1801) happened after the secret was present: combined `firebase deploy` included `database`, and the project had no Realtime Database instance. See [CLAUDE.md](../CLAUDE.md).
 
 ## Areas reviewed and cleared
 
