@@ -13,7 +13,12 @@ name: Deploy Firestore rules + indexes
 #   FIREBASE_SERVICE_ACCOUNT_JSON — full JSON for a service account on
 #     the cursor-boston project with the
 #     `roles/firebaserules.admin` and `roles/datastore.indexAdmin`
-#     roles (or broader `roles/firebase.admin`).
+#     roles (or broader `roles/firebase.admin`). Creating a missing
+#     default Realtime Database instance also needs permission to call
+#     the Firebase Realtime Database Management API.
+#
+# Firestore/Storage deploys run even if Realtime Database setup fails, so
+# a missing RTDB instance cannot block rules that production already uses.
 
 on:
   push:
@@ -69,10 +74,110 @@ jobs:
           printf '%s' "$FIREBASE_SERVICE_ACCOUNT_JSON" > "$RUNNER_TEMP/sa.json"
           echo "GOOGLE_APPLICATION_CREDENTIALS=$RUNNER_TEMP/sa.json" >> "$GITHUB_ENV"
 
-      - name: Deploy Firestore, Storage, and Realtime Database rules
+      - name: Deploy Firestore and Storage rules
         run: |
           npx --yes firebase-tools@15 deploy \
-            --only firestore:rules,firestore:indexes,storage,database \
+            --only firestore:rules,firestore:indexes,storage \
+            --project cursor-boston \
+            --non-interactive
+
+      - name: Ensure default Realtime Database instance exists
+        run: |
+          set -euo pipefail
+          node <<'NODE'
+          const crypto = require('crypto');
+          const fs = require('fs');
+
+          const projectId = 'cursor-boston';
+          const locations = ['us-central1', 'europe-west1', 'asia-southeast1'];
+
+          function base64url(input) {
+            return Buffer.from(input).toString('base64url');
+          }
+
+          async function getAccessToken() {
+            const credsPath = process.env.GOOGLE_APPLICATION_CREDENTIALS;
+            const sa = JSON.parse(fs.readFileSync(credsPath, 'utf8'));
+            const now = Math.floor(Date.now() / 1000);
+            const unsigned = `${base64url(JSON.stringify({ alg: 'RS256', typ: 'JWT' }))}.${base64url(JSON.stringify({
+              iss: sa.client_email,
+              scope: 'https://www.googleapis.com/auth/cloud-platform',
+              aud: 'https://oauth2.googleapis.com/token',
+              iat: now,
+              exp: now + 3600,
+            }))}`;
+            const signer = crypto.createSign('RSA-SHA256');
+            signer.update(unsigned);
+            const jwt = `${unsigned}.${signer.sign(sa.private_key, 'base64url')}`;
+            const res = await fetch('https://oauth2.googleapis.com/token', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+              body: new URLSearchParams({
+                grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer',
+                assertion: jwt,
+              }),
+            });
+            const body = await res.json();
+            if (!res.ok || !body.access_token) {
+              throw new Error(`Failed to mint Google access token (${res.status}): ${JSON.stringify(body)}`);
+            }
+            return body.access_token;
+          }
+
+          async function main() {
+            const token = await getAccessToken();
+            const headers = {
+              Authorization: `Bearer ${token}`,
+              Accept: 'application/json',
+              'Content-Type': 'application/json',
+            };
+
+            const instances = [];
+            for (const location of locations) {
+              const listUrl = `https://firebasedatabase.googleapis.com/v1beta/projects/${projectId}/locations/${location}/instances`;
+              const listRes = await fetch(listUrl, { headers });
+              const listBody = await listRes.text();
+              if (listRes.status === 404) {
+                continue;
+              }
+              if (!listRes.ok) {
+                throw new Error(`Failed to list Realtime Database instances in ${location} (${listRes.status}): ${listBody}`);
+              }
+              instances.push(...(JSON.parse(listBody).instances || []));
+            }
+
+            if (instances.length > 0) {
+              console.log(`Realtime Database instance already present (${instances.length} instance(s)).`);
+              return;
+            }
+
+            console.log('No Realtime Database instance found; creating the default instance in us-central1.');
+            const createUrl = `https://firebasedatabase.googleapis.com/v1beta/projects/${projectId}/locations/us-central1/instances`;
+            const createRes = await fetch(createUrl, {
+              method: 'POST',
+              headers,
+              body: JSON.stringify({ type: 'DEFAULT_DATABASE' }),
+            });
+            const createBody = await createRes.text();
+            if (!createRes.ok) {
+              throw new Error(
+                `Realtime Database default instance is missing and could not be created (${createRes.status}): ${createBody}. ` +
+                'Create it in the Firebase console (Build → Realtime Database) or grant the deploy service account permission to call the Realtime Database Management API, then re-run this workflow.'
+              );
+            }
+            console.log('Created default Realtime Database instance.');
+          }
+
+          main().catch((error) => {
+            console.error(`::error::${error.message}`);
+            process.exit(1);
+          });
+          NODE
+
+      - name: Deploy Realtime Database rules
+        run: |
+          npx --yes firebase-tools@15 deploy \
+            --only database \
             --project cursor-boston \
             --non-interactive
 

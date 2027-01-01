@@ -117,7 +117,7 @@ Decision: hard-delete after 30-day soft-delete grace. Rationale: legal-cleanest,
 | Surface | Provider | Trigger | Notes |
 |---|---|---|---|
 | Web (cursorboston.com) | Vercel | Push to `main` only (NOT PRs — see [VERCEL.md](VERCEL.md)) | Production-only deploys; preview deploys are deliberately disabled. |
-| Firestore rules + indexes | GitHub Action → Firebase | Push to `main` if `config/firebase/*` changed | [CLAUDE.md](../CLAUDE.md) — known issue with service account perms as of May 2026. |
+| Firestore rules + indexes | GitHub Action → Firebase | Push to `main` if `config/firebase/*` changed | [CLAUDE.md](../CLAUDE.md) — requires `FIREBASE_SERVICE_ACCOUNT_JSON`; Firestore/Storage deploy independently of Realtime Database. |
 | Container image | GitHub Actions (CI) | Build on `main`; `push: false` | Not published to a registry yet. |
 | Releases (GitHub) | GitHub Actions | Push of `v*.*.*` tag | Sigstore-keyless-signed SBOM (CycloneDX) attached. Pipeline built; no release cut yet (P1-12). |
 

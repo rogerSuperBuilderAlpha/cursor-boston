@@ -1,36 +1,63 @@
-# Uses pull_request_target so this runs even when fork workflows need maintainer approval.
-# Does not checkout PR code — posts one-time guidance only.
+# Posts one-time guidance on pull requests opened from forks.
+# Does not checkout PR code.
+#
+# GitHub blocks `pull_request_target` by default on public repositories
+# (enforced 2026-12-02). This workflow therefore uses `pull_request`, which
+# is allowed without an Actions event policy. Fork PRs receive a read-only
+# GITHUB_TOKEN, so commenting can 403 until a maintainer either:
+#   1. enables write tokens for fork workflows, or
+#   2. adds an Actions event policy that allows `pull_request_target` for
+#      this file and restores that trigger.
+# The job still succeeds in the read-only case and writes the same guidance
+# to the workflow summary so contributors can see it.
 
 name: Fork PR notice
 
 on:
-  pull_request_target:
+  pull_request:
     branches: [develop]
     types: [opened]
 
-permissions: read-all
+permissions:
+  contents: read
+  pull-requests: write
 
 jobs:
   welcome:
     if: github.event.pull_request.head.repo.fork == true
     runs-on: ubuntu-latest
     permissions:
+      contents: read
       pull-requests: write
     steps:
       - name: Post contributor guidance
         uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8
         with:
           script: |
-            await github.rest.issues.createComment({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              issue_number: context.issue.number,
-              body: [
-                'Thanks for opening a PR from a fork!',
-                '',
-                '- **Base branch:** PRs should target `develop` (the default). Production releases go through a separate PR from `develop` → `main`.',
-                '- **CI:** If GitHub Actions does not run yet, a maintainer may need to click **Approve and run** for first-time contributors (repository **Actions** settings allow fork workflows).',
-                '',
-                '**Vercel:** Production deploys run when changes merge to `main` — not on every PR push.',
-              ].join('\n'),
-            });
+            const body = [
+              'Thanks for opening a PR from a fork!',
+              '',
+              '- **Base branch:** PRs should target `develop` (the default). Production releases go through a separate PR from `develop` → `main`.',
+              '- **CI:** If GitHub Actions does not run yet, a maintainer may need to click **Approve and run** for first-time contributors (repository **Actions** settings allow fork workflows).',
+              '',
+              '**Vercel:** Production deploys run when changes merge to `main` — not on every PR push.',
+            ].join('\n');
+
+            await core.summary.addRaw(body).write();
+
+            try {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: context.issue.number,
+                body,
+              });
+            } catch (error) {
+              if (error.status === 403) {
+                core.warning(
+                  'Could not comment on this fork PR because the pull_request GITHUB_TOKEN is read-only. Guidance was written to the job summary. To restore PR comments, enable write tokens for fork workflows or allow pull_request_target for this workflow in an Actions event policy.'
+                );
+                return;
+              }
+              throw error;
+            }
