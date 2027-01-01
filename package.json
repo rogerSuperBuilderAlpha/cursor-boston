@@ -205,6 +205,9 @@
     "undici": "^6.29.1",
     "protobufjs": "^7.6.6",
     "ws": "^8.18.3",
+    "jwks-rsa": {
+      "jose": "5.10.0"
+    },
     "brace-expansion@2.1.0": "2.1.7",
     "@ts-rest/core": {
       "zod": "$zod"
