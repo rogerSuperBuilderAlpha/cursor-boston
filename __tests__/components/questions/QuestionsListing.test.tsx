@@ -126,9 +126,10 @@ describe("QuestionsListing", () => {
 
     await waitFor(() => {
       expect(screen.getByText(/No matches found/i)).toBeInTheDocument();
+      expect(
+        screen.getByText(/No results for 'missing topic'/i),
+      ).toBeInTheDocument();
     });
-
-    expect(screen.getByText(/No results for 'missing topic'/i)).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole("button", { name: /Clear filter/i }));
 

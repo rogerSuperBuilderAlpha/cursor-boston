@@ -36,5 +36,5 @@ Require **all contributions** to come through forked repositories via pull reque
 - **Clean upstream:** The main repository only has `main` and `develop` — no contributor branches to clean up.
 - **Standard OSS practice:** Contributors learn the fork workflow used by most major open source projects, which is a transferable skill.
 - **Beginner friction:** Forking and configuring an upstream remote is an extra step. We mitigate this with `docs/GET_STARTED.md` and `docs/FIRST_CONTRIBUTION.md`, both written in plain language.
-- **CI considerations:** `pull_request_target` is needed for some workflows (fork PRs don't have access to repo secrets). We use this carefully and only for non-sensitive operations (posting comments).
+- **CI considerations:** Fork PRs run CI with a read-only token and no repo secrets. GitHub blocks `pull_request_target` by default on public repositories (December 2026), so the Fork PR notice workflow uses `pull_request` and does not check out fork code.
 - **Two-stage deployment:** Changes land in `develop` first, then get merged to `main` for production. This adds a manual promotion step but gives maintainers a chance to batch and verify before shipping.
